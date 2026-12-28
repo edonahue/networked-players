@@ -271,6 +271,47 @@ def test_edge_role_join_produces_clean_comma_components(two_role_dataset: Path) 
 
 
 @pytest.fixture
+def writer_dataset(tmp_path: Path) -> Path:
+    """Alice is billed on the track without a role and also credited as its
+    writer and for a sample. Bob plays, designs the sleeve and produces."""
+    from conftest import write_synthetic_dataset
+
+    track: dict[str, Any] = {"credit_scope": "track_artist", "track_index": 0}
+    credits = [
+        _credit(1, 100, "Alice", credit_scope="release_artist"),
+        _credit(1, 200, "Bob", credit_scope="release_artist"),
+        _credit(1, 100, "Alice", role_text=None, **track),
+        _credit(1, 100, "Alice", role_text="Written-By", **track),
+        _credit(1, 100, "Alice", role_text="Performer [Sample]", **track),
+        _credit(1, 200, "Bob", role_text="Bass", **track),
+        _credit(1, 200, "Bob", role_text="Design", **track),
+        _credit(1, 200, "Bob", role_text="Written-By, Producer", **track),
+    ]
+    return write_synthetic_dataset(
+        tmp_path / f"snapshot={_SNAPSHOT}", release_rows=[_release(1, "R1")], credit_rows=credits
+    )
+
+
+def test_a_hop_is_never_explained_by_a_credit_that_cannot_make_one(writer_dataset: Path) -> None:
+    membership = _membership()
+    membership["albums"][0]["credits"][0]["role_text"] = "Written-By"
+    with CreditGraph.open(writer_dataset) as graph:
+        payload = build_pathfinding_graph(
+            graph,
+            _catalog(),
+            membership,
+            snapshot_date="20260601",
+            generated_at="2026-08-03T00:00:00+00:00",
+            schema_version=3,
+        )
+    alice, bob = _by_pair(payload)[(100, 200)]
+    assert alice == "Credited artist"
+    assert set(bob.split(", ")) == {"Bass", "Written-By", "Producer"}
+    roles = set(payload["edge_role_a"]) | set(payload["edge_role_b"])
+    assert not roles & {"Written-By", "Design", "Performer [Sample]"}
+
+
+@pytest.fixture
 def many_role_dataset(tmp_path: Path) -> Path:
     """Alice holds 30 distinct, verbose role credits on release 1 -- a real
     corpus measurement found joining every distinct role unbounded can

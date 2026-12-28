@@ -63,7 +63,8 @@ the real, published 140-album → 2.1 MB `challenge.v2.json` ratio (an
 extrapolation, explicitly not a fresh measurement of a full path-and-evidence
 artifact at these tiers): a similarly-shaped exploration artifact at 500
 albums would project to roughly 7.5 MB, and at 1,000 albums roughly 15 MB —
-both well past the existing 2.9 MB public high-water mark
+(corrected: the committed `challenge.v2.json` was already 2.87 MB at the time,
+which projects to about 10.3 MB and 20.5 MB) — both well past the existing 2.9 MB public high-water mark
 (`routes/rounds.v1.json`). This is the central reason path/evidence
 generation at these tiers cannot simply reuse the existing per-pair
 `challenge.py` builder unmodified for publication; it is exactly what Slice E

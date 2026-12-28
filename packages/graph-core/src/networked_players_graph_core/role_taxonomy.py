@@ -406,7 +406,8 @@ def corpus_coverage_report(
         cats = set(categories or [RoleCategory.UNKNOWN.value])
         if cats != {RoleCategory.UNKNOWN.value}:
             classified += 1
-        else:
+        # Also for "Producer, New Role": the unknown part is what this list is for.
+        if RoleCategory.UNKNOWN.value in cats:
             unknown_counter[role_text if role_text is not None else ""] += 1
 
     classified_pct = (classified / total_credits * 100.0) if total_credits else 0.0

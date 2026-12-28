@@ -209,16 +209,19 @@ def test_corpus_coverage_report_over_a_small_synthetic_corpus() -> None:
             ["Producer"],
             ["Guitar"],
             ["Some Unmatched Text"],
+            ["Producer, New Role"],
             [None],
         ],
     )
     report = corpus_coverage_report(connection, top_unknown=10)
     connection.close()
 
-    assert report["total_credits"] == 4
-    assert report["classified_pct"] == 50.0
+    assert report["total_credits"] == 5
+    assert report["classified_pct"] == 60.0
     unknown_texts = {entry["role_text"] for entry in report["unknown_role_text_frequency"]}
     assert "Some Unmatched Text" in unknown_texts
+    assert "Producer, New Role" in unknown_texts
+    assert "Producer" not in unknown_texts
     assert "" in unknown_texts  # None normalized to "" per the report's own contract
 
 

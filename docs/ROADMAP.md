@@ -144,8 +144,8 @@ not the current priority unless they appear above.
 
 - [x] Keep readable fixtures as the correctness oracle
 - [x] Compare compact arrays with at least one optimized graph library
-      (NetworkX/igraph/rustworkx vs. DuckDB/CSR at topic-corpus scale, Phase 3
-      Slice C; see `docs/RESEARCH_GRAPH_BENCHMARK_METHOD.md` and ADR 0055)
+      (NetworkX, igraph and rustworkx against each other at topic-corpus scale,
+      Phase 3 Slice C; that benchmark did not run DuckDB/CSR on the same work; see `docs/RESEARCH_GRAPH_BENCHMARK_METHOD.md` and ADR 0055)
 - [x] Record hardware, dataset version, method, and results (method public,
       real numbers in `local/benchmarks/` per ADR 0018)
 - [x] Select the production representation only after measurement (igraph

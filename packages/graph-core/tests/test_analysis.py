@@ -541,7 +541,10 @@ def test_v2_catalog_still_passes_v1_validation_shape(dataset_root: Path) -> None
     """A v2 catalog is a strict superset of v1 -- every existing v1-only
     reader (positional pre_resolved_buckets reconstruction, the identity
     catalog_version) keeps working unchanged."""
-    from networked_players_graph_core.analysis import validate_album_catalog
+    from networked_players_graph_core.analysis import (
+        AlbumCatalogValidationError,
+        validate_album_catalog,
+    )
 
     editorial = [{"artist": "Alice", "title": "First Light"}]
     with CreditGraph.open(dataset_root) as graph:
@@ -556,6 +559,17 @@ def test_v2_catalog_still_passes_v1_validation_shape(dataset_root: Path) -> None
             featured_master_ids=frozenset(),
         )
     validate_album_catalog(catalog)  # must not raise
+    with pytest.raises(AlbumCatalogValidationError, match="expansion_round"):
+        validate_album_catalog(
+            {
+                **catalog,
+                "build_parameters": {
+                    "target_count": 3,
+                    "expansion_round": -1,
+                    "editorial_backbone_used": True,
+                },
+            }
+        )
 
 
 def test_additional_pre_resolved_dedups_against_earlier_groups_by_master_id(

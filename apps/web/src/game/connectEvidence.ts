@@ -234,8 +234,9 @@ export function renderEndpointCard(
   return (
     `<div class="connect-endpoint">` +
     cover +
-    `<p><strong>${escapeHtml(name)}</strong> is credited on <strong>${albumLink}</strong>'s own release,` +
+    `<div><p><strong>${escapeHtml(name)}</strong> is credited on <strong>${albumLink}</strong>'s own release,` +
     ` as <span class="connect-hop__role">${escapeHtml(endpoint.roleText)}</span>.</p>` +
+    `<p class="connect-hop__source">Release <a href="${discogsReleaseUrl(endpoint.releaseId)}" rel="nofollow noopener">#${endpoint.releaseId} on Discogs</a></p></div>` +
     `</div>`
   );
 }

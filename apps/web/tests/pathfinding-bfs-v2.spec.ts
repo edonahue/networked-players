@@ -213,8 +213,20 @@ test("findAlbumRoute finds a real multi-hop route and strips both anchor hops", 
   );
   expect(result.ok).toBe(true);
   if (!result.ok) return;
-  expect(result.endpointA).toEqual({ artistId: 100, roleText: "Producer" });
-  expect(result.endpointB).toEqual({ artistId: 400, roleText: "Vocals" });
+  // Each endpoint keeps the release that carries its credit, not a later hop's.
+  const releaseOf = (id: string) =>
+    graph.album_virtual_nodes?.find((node) => node.album_id === id)
+      ?.main_release_id;
+  expect(result.endpointA).toEqual({
+    artistId: 100,
+    roleText: "Producer",
+    releaseId: releaseOf("album-a"),
+  });
+  expect(result.endpointB).toEqual({
+    artistId: 400,
+    roleText: "Vocals",
+    releaseId: releaseOf("album-b"),
+  });
   expect(result.hops).toHaveLength(3);
   expect(result.hops[0]).toEqual({
     release_id: 1,
