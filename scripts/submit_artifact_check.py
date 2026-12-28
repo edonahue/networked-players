@@ -59,6 +59,9 @@ OUTPUT_DIR = REPO_ROOT / "local" / "jobs"
 # scripts/_artifact_staging.py's MAX_COHORT_ARTIFACT_BYTES, for the same
 # reason: bounded, human-reviewed cohort-shaped input, not dataset scale.
 MAX_AD_HOC_ARTIFACT_BYTES = 8 * 1024 * 1024
+# An --artifact in place of a published file: room for a pathfinding graph that
+# is larger than today's, but never a raw dump on a Pi with 1 GB of memory.
+MAX_OVERRIDE_ARTIFACT_BYTES = 64 * 1024 * 1024
 
 _CAPABILITIES = CapabilityRequirement(
     architectures=("aarch64", "x86_64"), tags=("validation",), min_memory_mb=128
@@ -254,7 +257,17 @@ def _resolve_artifact_paths(validator: str, artifact_args: list[str]) -> list[Pa
     if validator in _MANIFEST_DERIVED_VALIDATORS and not artifact_args:
         manifest_path = REPO_ROOT / defaults[0]
         defaults = (defaults[0], *_daily_manifest_generation_rounds(manifest_path))
-    if artifact_args and len(artifact_args) != len(defaults):
+    if validator in _MANIFEST_DERIVED_VALIDATORS and len(artifact_args) == 1:
+        # The operator's own manifest names its rounds the same way.
+        artifact_args = [
+            artifact_args[0],
+            *_daily_manifest_generation_rounds(REPO_ROOT / artifact_args[0]),
+        ]
+    if (
+        artifact_args
+        and len(artifact_args) != len(defaults)
+        and (validator not in _MANIFEST_DERIVED_VALIDATORS)
+    ):
         print(
             f"ABORT: {validator!r} takes exactly {len(defaults)} --artifact override(s).",
             file=sys.stderr,
@@ -268,6 +281,12 @@ def _resolve_artifact_paths(validator: str, artifact_args: list[str]) -> list[Pa
             path = REPO_ROOT / value
         if not path.is_file():
             print(f"ABORT: artifact not found: {path}.", file=sys.stderr)
+            raise SystemExit(1)
+        if artifact_args and path.stat().st_size > MAX_OVERRIDE_ARTIFACT_BYTES:
+            print(
+                f"ABORT: artifact {path} exceeds {MAX_OVERRIDE_ARTIFACT_BYTES} bytes.",
+                file=sys.stderr,
+            )
             raise SystemExit(1)
         paths.append(path)
     return paths

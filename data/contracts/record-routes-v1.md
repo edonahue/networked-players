@@ -38,7 +38,7 @@ additionally carries `rounds[]`, `releases[]`, `artists[]`.
 ## `artifact_version`
 
 `provenance.artifact_version` = `routes-artifact-v1-<snapshot>-<content hash of
-the published rounds array IN ITS PUBLISHED ORDER>` — the complete-content
+the published `albums`, `rounds`, `releases` and `artists`, each IN ITS PUBLISHED ORDER>` — the complete-content
 version, order-sensitive, mirroring the Connection Guesser's `artifact_version`
 (ADR 0043/0045's addenda). Changes on any published field changing or a
 reordering, even with identical `pool_version` membership.

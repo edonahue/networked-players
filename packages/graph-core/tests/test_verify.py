@@ -76,3 +76,9 @@ def test_verify_raises_clear_error_for_missing_dataset(tmp_path: Path) -> None:
     artifact = {"releases": [], "paths": []}
     with pytest.raises(VerifyDatasetError, match=r"no manifest\.json"):
         verify_challenge_evidence(artifact, tmp_path / "does-not-exist")
+
+
+def test_verify_reports_a_requested_path_the_artifact_does_not_have(dataset_root: Path) -> None:
+    artifact = _build_artifact(dataset_root)
+    report = verify_challenge_evidence(artifact, dataset_root, path_ids=["path-nowhere"])
+    assert report["failures"] == ["path path-nowhere: not in this artifact"]

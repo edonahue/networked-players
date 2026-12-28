@@ -21,6 +21,7 @@ functions.
 
 from __future__ import annotations
 
+import random
 import time
 from pathlib import Path
 from typing import Any
@@ -28,14 +29,20 @@ from typing import Any
 import duckdb
 import igraph as ig
 
+from networked_players_graph_core.graph import _not_placeholder_sql
+
 from .graph_bench import _undirected_dedup, load_edges
 from .route_quality import PublishedGraph, load_published_graph
+
+_LEIDEN_SEED = 20260804
 
 
 def _load_graph(corpus_snapshot_root: Path) -> tuple[ig.Graph, list[int]]:
     edges = load_edges(corpus_snapshot_root)
     pairs = _undirected_dedup(edges)
-    node_ids = sorted({n for edge in pairs for n in edge})
+    node_ids = sorted(
+        {n for edge in pairs for n in edge} | _playable_artist_ids(corpus_snapshot_root)
+    )
     index_of = {node_id: i for i, node_id in enumerate(node_ids)}
 
     graph = ig.Graph()
@@ -43,6 +50,22 @@ def _load_graph(corpus_snapshot_root: Path) -> tuple[ig.Graph, list[int]]:
     graph.vs["artist_id"] = node_ids
     graph.add_edges([(index_of[a], index_of[b]) for a, b in pairs])
     return graph, node_ids
+
+
+def _playable_artist_ids(corpus_snapshot_root: Path) -> set[int]:
+    """Every artist who can be in the graph, also those without a connection:
+    someone with only solo releases is a node of degree zero, not absent."""
+    credits_glob = str(corpus_snapshot_root / "table=credits" / "*.parquet")
+    connection = duckdb.connect(database=":memory:")
+    try:
+        rows = connection.execute(
+            "SELECT DISTINCT artist_id "
+            f"FROM read_parquet('{credits_glob}', hive_partitioning=false) "
+            f"WHERE playable_identity AND artist_id > 0 AND {_not_placeholder_sql()}"
+        ).fetchall()
+    finally:
+        connection.close()
+    return {int(row[0]) for row in rows}
 
 
 def _artist_names(corpus_snapshot_root: Path, artist_ids: list[int]) -> dict[int, str]:
@@ -54,10 +77,13 @@ def _artist_names(corpus_snapshot_root: Path, artist_ids: list[int]) -> dict[int
         placeholders = ", ".join(str(a) for a in artist_ids)
         rows = connection.execute(
             f"""
-            SELECT artist_id, arg_max(name, snapshot_date) AS name
+            SELECT artist_id, name
             FROM read_parquet('{credits_glob}', hive_partitioning=false)
             WHERE artist_id IN ({placeholders})
-            GROUP BY artist_id
+            GROUP BY artist_id, name
+            QUALIFY row_number() OVER (
+                PARTITION BY artist_id ORDER BY count(*) DESC, name
+            ) = 1
             """
         ).fetchall()
     finally:
@@ -92,11 +118,17 @@ def community_detection(corpus_snapshot_root: Path) -> dict[str, Any]:
     names = _artist_names(corpus_snapshot_root, node_ids)
 
     algorithm = "leiden"
-    params = {"objective_function": "modularity"}
+    params: dict[str, Any] = {"objective_function": "modularity", "seed": _LEIDEN_SEED}
     if graph.ecount() == 0:
         communities = []
     else:
-        communities = graph.community_leiden(objective_function=params["objective_function"])
+        # Leiden draws at random. A generator of our own, so the same corpus
+        # gives the same communities and nobody else's random state changes.
+        ig.set_random_number_generator(random.Random(_LEIDEN_SEED))
+        try:
+            communities = graph.community_leiden(objective_function=params["objective_function"])
+        finally:
+            ig.set_random_number_generator(random)
 
     assignments = []
     for community_index, member_indices in enumerate(communities):

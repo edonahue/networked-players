@@ -145,6 +145,15 @@ def _candidate_elements(
     if sum(_matches_rank_prefix(li) for li in list_items) >= _MIN_LIST_ITEMS_TO_TRUST:
         return list_items, "list"
 
+    # A plain numbered list: the browser draws the numbers, so no text has a
+    # rank. Only entries that read like "Artist - Album" count, which keeps
+    # other numbered lists on the page out.
+    for ordered in tree.xpath(".//ol"):
+        entries: list[lxml.html.HtmlElement] = ordered.xpath("./li")
+        named = [e for e in entries if any(s in e.text_content() for s in _ARTIST_TITLE_SEPARATORS)]
+        if len(named) >= _MIN_LIST_ITEMS_TO_TRUST and len(named) * 2 > len(entries):
+            return entries, "list"
+
     fallback_elements = [
         el for tag in _FALLBACK_TAGS for el in tree.xpath(f".//{tag}") if _matches_rank_prefix(el)
     ]
@@ -177,8 +186,11 @@ def _split_artist_title(rest: str) -> tuple[str | None, str | None, list[str]]:
 
 
 def _extract_year(text: str) -> tuple[int | None, str, list[str]]:
-    match = _YEAR_RE.search(text)
-    if not match:
+    # The last one: a title can hold a year of its own ("1999 (1982)").
+    match = None
+    for match in _YEAR_RE.finditer(text):  # noqa: B007
+        pass
+    if match is None:
         return None, text, [WARN_NO_YEAR]
     year = int(match.group(1))
     remainder = (text[: match.start()] + text[match.end() :]).strip()
@@ -200,8 +212,14 @@ def _strip_trailing_link_label(text: str, element: lxml.html.HtmlElement) -> str
         if not (_MASTER_LINK_RE.search(href) or _RELEASE_LINK_RE.search(href)):
             continue
         label = anchor.text_content().strip()
-        if label and stripped.endswith(label) and len(label) < len(stripped):
-            stripped = stripped[: -len(label)].rstrip()
+        if not label or not stripped.endswith(label) or len(label) >= len(stripped):
+            continue
+        without = stripped[: -len(label)].rstrip()
+        # "Artist - <a>Album</a>": what's left ends in the separator, so the
+        # linked text was the title and not a label after it.
+        if without.endswith(tuple(s.strip() for s in _ARTIST_TITLE_SEPARATORS)):
+            continue
+        stripped = without
     return stripped
 
 

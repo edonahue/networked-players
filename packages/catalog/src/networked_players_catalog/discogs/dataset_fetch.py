@@ -159,7 +159,11 @@ def fetch_dataset(
             f"for this host class -- refusing to fetch"
         )
 
-    disk_usage = shutil.disk_usage(dest_root.parent if dest_root.parent.exists() else Path.cwd())
+    # The nearest folder that exists is on the disk the cache will fill. On a
+    # first run that is some way up; the current directory may be elsewhere.
+    disk_usage = shutil.disk_usage(
+        next(parent for parent in dest_root.absolute().parents if parent.exists())
+    )
     if disk_usage.free < total_bytes + headroom_bytes:
         raise FetchError(
             f"insufficient free space: {disk_usage.free} bytes free, need "

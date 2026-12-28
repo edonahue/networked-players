@@ -188,18 +188,24 @@ const PERFORMER_TOKENS = new Set([
   "kazoo",
 ]);
 
-function normalizeComponent(component: string): string {
-  return component
-    .replace(/\[.*\]/g, "")
-    .trim()
-    .toLowerCase();
+/** The credits in `roleText`, normalized. Bracketed notes go first: a note
+ * can hold commas of its own ("Guitar [Acoustic, Uncredited]"), and splitting
+ * before removing it would leave no part that reads "guitar". */
+function roleComponents(roleText: string): string[] {
+  return roleText
+    .replace(/\[[^[\]]*\]/g, "")
+    .split(",")
+    .map((component) =>
+      component
+        .replace(/\[.*\]/g, "")
+        .trim()
+        .toLowerCase(),
+    );
 }
 
 function matchesAnyComponent(roleText: string, tokens: Set<string>): boolean {
   if (!roleText) return false;
-  return roleText
-    .split(",")
-    .some((component) => tokens.has(normalizeComponent(component)));
+  return roleComponents(roleText).some((component) => tokens.has(component));
 }
 
 /** True when at least one comma-separated component of `roleText`
@@ -410,15 +416,24 @@ const CATEGORY_TOKENS: Record<
 export function performanceCategory(
   roleText: string | null,
 ): PerformanceCategory | null {
-  if (!roleText) return null;
-  for (const raw of roleText.split(",")) {
-    const component = normalizeComponent(raw);
+  return performanceCategories(roleText)[0] ?? null;
+}
+
+/** Every display category among the performer components in `roleText`, each
+ * once, in the order they are credited. */
+export function performanceCategories(
+  roleText: string | null,
+): PerformanceCategory[] {
+  if (!roleText) return [];
+  const found = new Set<PerformanceCategory>();
+  for (const component of roleComponents(roleText)) {
     if (!PERFORMER_TOKENS.has(component)) continue;
-    for (const category of PERFORMANCE_CATEGORY_ORDER) {
-      if (category === "other") continue;
-      if (CATEGORY_TOKENS[category].has(component)) return category;
-    }
-    return "other";
+    found.add(
+      PERFORMANCE_CATEGORY_ORDER.find(
+        (category) =>
+          category !== "other" && CATEGORY_TOKENS[category].has(component),
+      ) ?? "other",
+    );
   }
-  return null;
+  return [...found];
 }

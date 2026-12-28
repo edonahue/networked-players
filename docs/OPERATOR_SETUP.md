@@ -1019,7 +1019,8 @@ uv run networked-players-catalog extend-connection-daily-manifest \
 uv run networked-players-catalog validate-connection-daily-manifest-v2 \
   --manifest apps/web/public/data/game/daily-manifest.v1.json \
   --rounds gen-1=apps/web/public/data/game/generations/gen-1/rounds.json \
-  --rounds gen-2=apps/web/public/data/game/generations/gen-2/rounds.json
+  --rounds gen-2=apps/web/public/data/game/generations/gen-2/rounds.json \
+  --rounds gen-3=apps/web/public/data/game/rounds.v1.json
 ```
 
 Repeat `--rounds` once per generation actually named in `generations[]`; a generation

@@ -8,7 +8,7 @@ import { fetchDailyManifest } from "./dailyManifest";
 import { fetchFailureMessage } from "./domUtils";
 import { localIsoDate } from "./localDate";
 import { ratingGlyph, ratingLabel } from "./scoring";
-import { load, type StorageLike } from "./store";
+import { currentStreak, load, type StorageLike } from "./store";
 
 function storage(): StorageLike | null {
   try {
@@ -60,7 +60,8 @@ export async function initDailyArchive(): Promise<void> {
 
   const store = load(storage());
   if (statsEl) {
-    statsEl.textContent = `Streak: ${store.streak.current} day${store.streak.current === 1 ? "" : "s"} · best ${store.streak.best} — ${store.totals.solved} of ${store.totals.played} solved`;
+    const streak = currentStreak(store, localIsoDate(new Date()));
+    statsEl.textContent = `Streak: ${streak} day${streak === 1 ? "" : "s"} · best ${store.streak.best} — ${store.totals.solved} of ${store.totals.played} solved`;
   }
 
   let manifest;

@@ -138,10 +138,11 @@ def benchmark_networkx(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
 def benchmark_igraph(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
     import igraph as ig
 
-    node_ids = sorted({n for edge in pairs for n in edge})
-    index_of = {node_id: i for i, node_id in enumerate(node_ids)}
-
     def build() -> ig.Graph:
+        # NetworkX takes the ids as they are; numbering them is part of what
+        # this library needs, so it is measured too.
+        node_ids = sorted({n for edge in pairs for n in edge})
+        index_of = {node_id: i for i, node_id in enumerate(node_ids)}
         g = ig.Graph()
         g.add_vertices(len(node_ids))
         g.add_edges([(index_of[a], index_of[b]) for a, b in pairs])
@@ -169,10 +170,11 @@ def benchmark_igraph(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
 def benchmark_rustworkx(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
     import rustworkx as rx
 
-    node_ids = sorted({n for edge in pairs for n in edge})
-    index_of = {node_id: i for i, node_id in enumerate(node_ids)}
-
     def build() -> rx.PyGraph:
+        # NetworkX takes the ids as they are; numbering them is part of what
+        # this library needs, so it is measured too.
+        node_ids = sorted({n for edge in pairs for n in edge})
+        index_of = {node_id: i for i, node_id in enumerate(node_ids)}
         g = rx.PyGraph()
         g.add_nodes_from(node_ids)
         g.add_edges_from_no_data([(index_of[a], index_of[b]) for a, b in pairs])

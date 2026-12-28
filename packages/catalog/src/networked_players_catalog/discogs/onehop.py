@@ -334,6 +334,12 @@ def expand_one_hop(
             WHERE playable_identity
               AND {performer_sql}
               AND artist_id IN (SELECT artist_id FROM frontier_artists)
+            -- Every seed release stays, also one that adds nobody to the
+            -- frontier (a compilation billed to "Various").
+            UNION
+            SELECT s.release_id
+            FROM seed_release_ids s
+            WHERE s.release_id IN (SELECT release_id FROM {_rp(releases_glob)})
             """
         )
         retained_count = _scalar(connection, "SELECT count(*) FROM retained_releases")
@@ -519,6 +525,8 @@ def _self_check(
               AND artist_id IN
                 (SELECT artist_id FROM {_rp(staged["frontier_artists"])})
         )
+        AND r.release_id NOT IN
+            (SELECT release_id FROM {_rp(staged["seed_releases"])})
         """,
     )
     if unprovable:

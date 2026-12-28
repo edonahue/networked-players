@@ -75,3 +75,21 @@ def test_burst_workers_are_told_where_the_replicated_cache_is() -> None:
     line = next(x for x in playbook.splitlines() if "--setenv=CATALOG_DATA_DIR" in x)
     assert "catalog_data_dir is defined or catalog_cache_root is defined" in line
     assert "catalog_data_dir | default(catalog_cache_root)" in line
+
+
+def test_an_own_daily_manifest_brings_its_rounds_along(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load("submit_artifact_check")
+    monkeypatch.setattr(module, "REPO_ROOT", tmp_path)
+    rounds = tmp_path / "apps/web/public/data/game/rounds.v1.json"
+    rounds.parent.mkdir(parents=True)
+    rounds.write_text("{}")
+    manifest = tmp_path / "own.json"
+    generation = {"generation_id": "gen-1", "rounds_url": "/data/game/rounds.v1.json"}
+    manifest.write_text(json.dumps({"schema_version": 2, "generations": [generation]}))
+    assert module._resolve_artifact_paths("daily-manifest", [str(manifest)]) == [manifest, rounds]
+
+    monkeypatch.setattr(module, "MAX_OVERRIDE_ARTIFACT_BYTES", 1)
+    with pytest.raises(SystemExit):
+        module._resolve_artifact_paths("daily-manifest", [str(manifest)])

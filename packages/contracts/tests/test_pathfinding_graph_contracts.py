@@ -696,3 +696,11 @@ def test_catalog_albums_list_of_non_dicts_does_not_crash() -> None:
     assert not any("catalog albums must be an array" in f for f in failures)
     # Every real catalog album is now absent, so coverage must fail instead.
     assert any("is not in the canonical catalog" in f for f in failures)
+
+
+def test_an_offset_past_an_empty_neighbor_list_is_rejected() -> None:
+    graph = _load_fixture("well-formed-v1")
+    for name in ("neighbors", "evidence_release_ids", "edge_role_a", "edge_role_b"):
+        graph[name] = []
+    failures = pathfinding_graph_failures(graph, _FIXTURE_CATALOG)
+    assert any("offsets[-1] must equal" in f for f in failures)

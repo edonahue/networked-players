@@ -121,7 +121,10 @@ def verify_challenge_evidence(
     releases_by_id = {r["release_id"]: r for r in artifact["releases"]}
     selected_paths = [p for p in artifact["paths"] if path_ids is None or p["id"] in path_ids]
 
-    failures: list[str] = []
+    failures: list[str] = [
+        f"path {path_id}: not in this artifact"
+        for path_id in sorted(set(path_ids or ()) - {p["id"] for p in selected_paths})
+    ]
     hops_verified = 0
     evidence_rows_checked = 0
 

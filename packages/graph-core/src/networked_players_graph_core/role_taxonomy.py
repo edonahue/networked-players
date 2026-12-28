@@ -312,6 +312,11 @@ for _token in _AUDIOVISUAL_TOKENS:
 del _token, _sub
 
 
+# A bracketed note can hold commas of its own ("Synthesizer [Prophet 5,
+# Fairlight]"), so notes are removed before the text is split at commas.
+_NOTE_PATTERN = r"\[[^\[\]]*\]"
+
+
 def _classify_component(component: str) -> RoleCategory:
     stripped = re.sub(r"\[.*\]", "", component).strip().lower()
     return _TOKEN_CATEGORY.get(stripped, RoleCategory.UNKNOWN)
@@ -326,7 +331,7 @@ def classify_role(role_text: str | None) -> tuple[RoleCategory, ...]:
     if not role_text:
         return (RoleCategory.UNKNOWN,)
     seen: list[RoleCategory] = []
-    for component in role_text.split(","):
+    for component in re.sub(_NOTE_PATTERN, "", role_text).split(","):
         category = _classify_component(component)
         if category not in seen:
             seen.append(category)
@@ -361,7 +366,7 @@ def classify_role_sql(role_column: str) -> str:
             ELSE list_distinct(
                 list_transform(
                     list_transform(
-                        str_split({role_column}, ','),
+                        str_split(regexp_replace({role_column}, '{_NOTE_PATTERN}', '', 'g'), ','),
                         x -> lower(trim(regexp_replace(x, '\\[.*\\]', '')))
                     ),
                     normalized -> CASE

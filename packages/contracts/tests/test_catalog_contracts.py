@@ -255,3 +255,16 @@ def test_non_object_build_parameters_is_rejected() -> None:
     catalog["build_parameters"] = "not an object"
     failures = public_album_catalog_failures(catalog)
     assert any("build_parameters must be an object" in f for f in failures)
+
+
+def test_two_different_target_counts_are_rejected() -> None:
+    catalog = _v2_catalog()
+    catalog["target_count"] = 217
+    catalog["build_parameters"] = {
+        "target_count": 300,
+        "expansion_round": 1,
+        "editorial_backbone_used": True,
+    }
+    assert any("disagrees with the catalog" in f for f in public_album_catalog_failures(catalog))
+    catalog["build_parameters"]["target_count"] = 217
+    assert public_album_catalog_failures(catalog) == []

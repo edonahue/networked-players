@@ -468,3 +468,27 @@ def test_artifact_validate_rejects_too_few_daily_manifest_inputs(tmp_path: Path)
     )
     with pytest.raises(ValueError, match="requires at least 2 input"):
         _artifact_validate_handler(request, input_dir, output_dir)
+
+
+def test_research_corpus_check_never_passes_a_manifest_without_files(tmp_path: Path) -> None:
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    (input_dir / "manifest.json").write_text("{}")
+    request = RunRequest(
+        schema_version=2,
+        run_id="corpus-check-002",
+        workload_id="research.corpus-check",
+        workload_version="1",
+        submitted_at="2026-08-04T00:00:00+00:00",
+        runtime_commit=COMMIT,
+        runtime_digest="d" * 64,
+        timeout_seconds=60,
+        max_retries=0,
+        capabilities=CapabilityRequirement(),
+        inputs=(),
+        expected_outputs=("corpus-check-report",),
+        parameters={},
+    )
+    _research_corpus_check_handler(request, input_dir, tmp_path / "output")
+    report = json.loads((tmp_path / "output" / "corpus-check-report.json").read_text())
+    assert report["valid"] is False

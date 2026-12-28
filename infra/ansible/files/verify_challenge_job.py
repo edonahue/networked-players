@@ -148,7 +148,12 @@ def verify_shard(artifact_path: str, path_ids: list[str]) -> dict[str, Any]:
     releases_by_id = {r["release_id"]: r for r in artifact["releases"]}
     selected_paths = [p for p in artifact["paths"] if p["id"] in path_ids]
 
-    failures: list[str] = []
+    # A worker with another copy of the artifact would otherwise check nothing
+    # and still report no failures.
+    failures: list[str] = [
+        f"path {path_id}: not in this artifact"
+        for path_id in sorted(set(path_ids) - {p["id"] for p in selected_paths})
+    ]
     hops_verified = 0
     evidence_rows_checked = 0
 

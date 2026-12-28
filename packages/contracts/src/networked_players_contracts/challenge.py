@@ -190,7 +190,10 @@ def challenge_failures(artifact: Any, catalog: Any | None = None) -> list[str]:
                             f"provenance.build_parameters.{int_field} must be a "
                             "non-negative integer"
                         )
-                if "max_frontier_expansion" in build_parameters:
+                if "max_frontier_expansion" not in build_parameters:
+                    # null means "no limit"; absent would mean "nobody knows".
+                    failures.append("provenance.build_parameters.max_frontier_expansion is missing")
+                else:
                     value = build_parameters["max_frontier_expansion"]
                     if value is not None and (
                         not isinstance(value, int) or isinstance(value, bool) or value < 0

@@ -167,6 +167,9 @@ def album_credit_membership_failures(membership: Any, catalog: Any) -> list[str]
                 failures.append(f"albums[{i}] credits[{j}] artist_id must be an integer")
             if not isinstance(credit.get("name"), str) or not credit.get("name"):
                 failures.append(f"albums[{i}] credits[{j}] name must be a non-empty string")
+            for field in sorted(_CREDIT_KEYS - {"artist_id", "name", "credit_scope"}):
+                if credit[field] is not None and not isinstance(credit[field], str):
+                    failures.append(f"albums[{i}] credits[{j}] {field} must be a string or null")
             if credit.get("credit_scope") not in _VALID_CREDIT_SCOPES:
                 failures.append(
                     f"albums[{i}] credits[{j}] credit_scope {credit.get('credit_scope')!r} "

@@ -229,3 +229,18 @@ def test_a_failed_verify_removes_the_marker_of_an_earlier_one(
     with pytest.raises(FetchError):
         verify_dataset(dest)
     assert not (dest / ".verified.json").exists()
+
+
+def test_free_space_is_measured_on_the_disk_of_the_cache(
+    served_dataset: tuple[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import shutil as shutil_module
+
+    base_url, _ = served_dataset
+    measured: list[Path] = []
+    real = shutil_module.disk_usage
+    monkeypatch.setattr(
+        shutil_module, "disk_usage", lambda path: (measured.append(Path(path)), real(path))[1]
+    )
+    fetch_dataset(base_url, tmp_path / "cache" / "discogs" / "snapshot=20260601")
+    assert measured == [tmp_path]

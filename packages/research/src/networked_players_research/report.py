@@ -259,8 +259,12 @@ def render_markdown_report(
             "(chronological run boundaries only -- no descriptive label assigned)."
         )
         for era in temporal["eras"]:
-            end = era["end_year_exclusive"] or "present"
-            lines.append(f"- {era['start_year']}-{end}")
+            end = era["end_year_exclusive"]
+            lines.append(
+                f"- {era['start_year']} up to, not including, {end}"
+                if end
+                else f"- {era['start_year']} to the last release"
+            )
         lines.append("")
 
     community = analysis_results.get("community_detection")

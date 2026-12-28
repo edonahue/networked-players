@@ -8,6 +8,10 @@
 
 import type { PathfindingGraph } from "./pathfindingGraph";
 import type { Contributor } from "../data/contributors";
+import {
+  performanceCategories,
+  type PerformanceCategory,
+} from "./roleTaxonomy";
 
 export const MAX_NEIGHBORS = 24;
 
@@ -114,6 +118,35 @@ function roleCategoriesFor(
   return contributorByArtistId.get(artistId)?.role_categories ?? [];
 }
 
+/** Display categories of `roleTaxonomy.ts` in the contributor index's own,
+ * coarser vocabulary, which the filter chips use. */
+const INDEX_CATEGORY: Record<PerformanceCategory, string> = {
+  vocals: "vocals",
+  "guitar-bass": "strings",
+  strings: "strings",
+  keys: "percussion_keys",
+  "drums-percussion": "percussion_keys",
+  "horns-winds": "brass_woodwind",
+  other: "performance",
+};
+
+/** What the shown connection credits this neighbor with, so a filter speaks
+ * about the line on screen. Only a small part of the graph's artists has a
+ * contributor index entry, and that entry sums up other connections; it is
+ * used only when the credit names no performance at all. */
+function neighborCategories(
+  roleNeighbor: string,
+  artistId: number,
+  contributorByArtistId: Map<number, Contributor>,
+): string[] {
+  const fromEdge = performanceCategories(roleNeighbor).map(
+    (category) => INDEX_CATEGORY[category],
+  );
+  return fromEdge.length > 0
+    ? [...new Set(fromEdge)]
+    : roleCategoriesFor(artistId, contributorByArtistId);
+}
+
 /** The bounded neighborhood of one artist in the pathfinding graph, ranked
  * by `rankByArtistId` (graph-expansion Phase 1's prominence sidecar --
  * `albums_2hop`/`decade_span`-weighted, deliberately not raw degree, so a
@@ -192,7 +225,8 @@ export function buildView(
     name:
       graph.names[artistIndex.get(edge.neighborArtistId) ?? -1] ??
       `Artist ${edge.neighborArtistId}`,
-    roleCategories: roleCategoriesFor(
+    roleCategories: neighborCategories(
+      edge.roleNeighbor,
       edge.neighborArtistId,
       contributorByArtistId,
     ),

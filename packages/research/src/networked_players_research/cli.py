@@ -435,6 +435,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "research-analyze":
+            started_at = datetime.now(UTC).isoformat()
             request = load_request(args.config)
             snapshot_root = _latest_corpus_snapshot(args.research_root, request.topic_slug())
             results = _run_analyses(request, snapshot_root)
@@ -443,6 +444,21 @@ def main(argv: list[str] | None = None) -> int:
             )
             run_paths.ensure_dirs()
             _write_analysis_outputs(run_paths.analysis_dir, results)
+            # The same record research-run leaves: without it nobody can tell
+            # later which corpus and settings these files came from.
+            run_paths.request_path.write_text(
+                json.dumps(json.loads(args.config.read_text()), indent=2, sort_keys=True) + "\n"
+            )
+            corpus_manifest = json.loads((snapshot_root / "manifest.json").read_text())
+            write_run_manifest(
+                run_paths,
+                topic=request.topic,
+                run_id=args.run_id,
+                corpus_version=str(corpus_manifest["topic"]["corpus_version"]),
+                analyses=sorted(results),
+                started_at=started_at,
+                finished_at=datetime.now(UTC).isoformat(),
+            )
             print(json.dumps({"run_root": str(run_paths.root), "analyses_run": sorted(results)}))
             return 0
 

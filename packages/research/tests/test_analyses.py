@@ -92,3 +92,37 @@ def test_bridge_analysis_ranks_by_betweenness_not_a_relationship_claim(
     # -- a real, measured structural fact, not an asserted relationship.
     ranked_ids = [entry["artist_id"] for entry in result["ranked_contributors"]]
     assert 100 in ranked_ids
+
+
+def test_an_artist_without_connections_is_a_node_and_names_are_the_usual_ones(
+    tmp_path: Path,
+) -> None:
+    from networked_players_research.graph_analysis import contributor_network
+
+    from .conftest import write_synthetic_dataset
+
+    def credit(release_id: int, name: str) -> dict[str, object]:
+        return {
+            "snapshot_date": "20260601",
+            "release_id": release_id,
+            "credit_scope": "release_artist",
+            "artist_id": 7,
+            "name": name,
+            "is_linked": True,
+            "playable_identity": True,
+        }
+
+    root = write_synthetic_dataset(
+        tmp_path / "snapshot=20260601",
+        release_rows=[],
+        credit_rows=[credit(1, "Solo Sam"), credit(2, "Zolo Sam"), credit(3, "Solo Sam")],
+    )
+    assert contributor_network(root)["nodes"] == [{"artist_id": 7, "name": "Solo Sam", "degree": 0}]
+
+
+def test_communities_come_out_the_same_every_time(dataset_root: Path) -> None:
+    from networked_players_research.graph_analysis import community_detection
+
+    first = community_detection(dataset_root)
+    assert "seed" in first["params"]
+    assert all(community_detection(dataset_root) == first for _ in range(5))

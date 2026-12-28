@@ -288,7 +288,7 @@ def pathfinding_graph_failures(graph: Any, catalog: Any) -> list[str]:
         if len(array) != slot_count:
             failures.append(f"{name} must be the same length as neighbors ({slot_count})")
 
-    if offsets and neighbors and offsets[-1] != len(neighbors):
+    if offsets and offsets[-1] != len(neighbors):
         failures.append("offsets[-1] must equal len(neighbors)")
 
     node_count = len(node_ids)

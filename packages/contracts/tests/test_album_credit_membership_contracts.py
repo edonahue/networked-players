@@ -3,6 +3,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any
 
+import pytest
+
 from networked_players_contracts.album_credit_membership import (
     album_credit_membership_failures,
     album_credit_membership_version,
@@ -160,3 +162,11 @@ def test_forbidden_inference_phrase_is_rejected() -> None:
     membership["source"] = "Alice collaborated with Bob on this record."
     failures = album_credit_membership_failures(membership, _catalog())
     assert any("forbidden inference-implying phrase" in f for f in failures)
+
+
+@pytest.mark.parametrize(("field", "value"), [("anv", {}), ("role_text", 7), ("track_title", [])])
+def test_credit_text_must_be_a_string_or_null(field: str, value: object) -> None:
+    membership = deepcopy(_membership())
+    membership["albums"][0]["credits"][0][field] = value
+    failures = album_credit_membership_failures(membership, _catalog())
+    assert any(f"{field} must be a string or null" in f for f in failures)

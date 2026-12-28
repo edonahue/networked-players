@@ -638,7 +638,7 @@ def _evidence_release_registry() -> dict[str, Any]:
         "master_ids": [None, None, None],
         "source_urls": ["https://data.discogs.com/?download=fake"] * 3,
         "cover_uri150s": [None, None, None],
-        "relation_to_catalog_album_ids": ["master-1", "master-2", "master-2"],
+        "relation_to_catalog_album_ids": ["master-1", "master-2", None],
     }
     registry = {
         "schema_version": 1,
