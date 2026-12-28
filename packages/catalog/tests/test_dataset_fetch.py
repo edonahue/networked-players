@@ -215,3 +215,17 @@ def test_verify_dataset_cli_wiring(
     assert exit_code == 0
     result = json.loads(capsys.readouterr().out)
     assert result["status"] == "verified"
+
+
+def test_a_failed_verify_removes_the_marker_of_an_earlier_one(
+    served_dataset: tuple[str, Path], tmp_path: Path
+) -> None:
+    base_url, _ = served_dataset
+    dest = tmp_path / "cache" / "discogs" / "snapshot=20260601"
+    fetch_dataset(base_url, dest)
+    assert (dest / ".verified.json").exists()
+
+    (dest / "table=releases" / "part-00000.parquet").write_bytes(b"damaged")
+    with pytest.raises(FetchError):
+        verify_dataset(dest)
+    assert not (dest / ".verified.json").exists()

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -32,9 +33,10 @@ def runs_root(topic_slug: str, *, research_root: Path = RESEARCH_ROOT) -> Path:
 def new_run_id(now: datetime | None = None) -> str:
     """A readable, sortable run id -- an ISO-ish UTC timestamp, matching the
     existing `local/backups/swarm-manager/<timestamp>/` convention rather
-    than inventing a new id shape."""
+    than inventing a new id shape. The random suffix keeps two runs that
+    start in the same second out of each other's directory."""
     moment = now or datetime.now(UTC)
-    return moment.strftime("%Y%m%dT%H%M%SZ")
+    return f"{moment:%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}"
 
 
 def code_commit() -> str | None:

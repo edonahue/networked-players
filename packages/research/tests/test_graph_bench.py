@@ -6,6 +6,8 @@ entirely if it isn't installed, since it's not part of the base install."""
 
 from __future__ import annotations
 
+import ctypes
+import json
 from pathlib import Path
 
 import pyarrow as pa
@@ -19,11 +21,13 @@ pytest.importorskip("igraph")
 pytest.importorskip("rustworkx")
 
 from networked_players_research.graph_bench import (
+    _timed_peak_memory,
     _undirected_dedup,
     benchmark_igraph,
     benchmark_networkx,
     benchmark_rustworkx,
     load_edges,
+    run_benchmark,
 )
 
 
@@ -144,3 +148,38 @@ def test_load_edges_uses_the_real_credit_edges_sql_semantics(tmp_path: Path) -> 
     # here, unlike a naive "everyone who shares a release_id" join, which
     # would wrongly connect all three into a clique.
     assert edges == []
+
+
+def test_memory_covers_what_a_library_allocates_outside_python() -> None:
+    size = 64 * 1024 * 1024
+
+    def allocate_natively() -> object:
+        block = ctypes.create_string_buffer(1)
+        libc = ctypes.CDLL(None)
+        libc.malloc.restype = ctypes.c_void_p
+        address = libc.malloc(ctypes.c_size_t(size))
+        ctypes.memset(address, 1, size)
+        libc.free(ctypes.c_void_p(address))
+        return block
+
+    _result, _elapsed, peak = _timed_peak_memory(allocate_natively)
+    assert peak > size * 0.9
+
+
+def test_the_report_says_what_was_measured_and_on_what(tmp_path: Path) -> None:
+    root = tmp_path / "snapshot=20260601"
+    for table in ("releases", "credits"):
+        (root / f"table={table}").mkdir(parents=True)
+        pq.write_table(
+            pa.Table.from_pylist([], schema=SCHEMAS[table]),
+            root / f"table={table}" / "part-00000.parquet",
+        )
+    (root / "manifest.json").write_text(
+        json.dumps({"snapshot_date": "20260601", "topic": {"corpus_version": "corpus-x"}})
+    )
+    report = run_benchmark(root)
+    assert report["corpus"] == {"snapshot_date": "20260601", "corpus_version": "corpus-x"}
+    assert report["input_bytes"] > 0
+    assert report["output_bytes"] > 0
+    assert set(report["hardware"]) == {"machine", "cpu_count", "memory_bytes"}
+    assert len(report["libraries"]) == 3

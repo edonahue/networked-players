@@ -195,10 +195,22 @@ def render_markdown_report(
     analysis_results: dict[str, dict[str, Any]],
     findings: dict[str, Any],
 ) -> str:
-    lines = [f"# Research report: {topic}", "", f"Run: `{run_id}`", ""]
+    lines: list[str] = []
+    # Lines that repeat a question, title or name from the request or the
+    # source. They assert nothing, so the inference check leaves them out:
+    # "Who influenced Jamiroquai?" is a fair question to ask.
+    quoted: set[str] = set()
+
+    def quote(line: str) -> None:
+        lines.append(line)
+        quoted.add(line)
+
+    quote(f"# Research report: {topic}")
+    lines.extend(["", f"Run: `{run_id}`", ""])
     if questions:
         lines.append("## Questions")
-        lines.extend(f"- {q}" for q in questions)
+        for question in questions:
+            quote(f"- {question}")
         lines.append("")
 
     overview = _discography_overview(analysis_results)
@@ -226,7 +238,7 @@ def render_markdown_report(
             )
         for album in albums[:_PERSONNEL_TIMELINE_DISPLAY_LIMIT]:
             names = ", ".join(sorted({c["name"] for c in album["contributors"] if c.get("name")}))
-            lines.append(f"- **{album['title']}** ({album['released'] or 'undated'}): {names}")
+            quote(f"- **{album['title']}** ({album['released'] or 'undated'}): {names}")
         lines.append("")
 
     role_distribution = analysis_results.get("role_distribution")
@@ -271,7 +283,7 @@ def render_markdown_report(
         ranked_nodes = sorted(network["nodes"], key=lambda node: node["degree"], reverse=True)
         for node in ranked_nodes[:_MOST_CONNECTED_DISPLAY_LIMIT]:
             if node.get("name"):
-                lines.append(f"- {node['name']} (degree {node['degree']})")
+                quote(f"- {node['name']} (degree {node['degree']})")
         lines.append("")
 
     bridge = analysis_results.get("bridge_analysis")
@@ -280,9 +292,9 @@ def render_markdown_report(
         lines.append(f"Ranked by {bridge['signal']}:")
         for entry in bridge["ranked_contributors"][:_BRIDGE_DISPLAY_LIMIT]:
             if entry.get("name"):
-                lines.append(f"- {entry['name']} ({entry['betweenness']:.1f})")
+                quote(f"- {entry['name']} ({entry['betweenness']:.1f})")
         lines.append("")
 
     report_text = "\n".join(lines) + "\n"
-    _scan_for_forbidden_phrases(report_text)
+    _scan_for_forbidden_phrases("\n".join(line for line in lines if line not in quoted))
     return report_text

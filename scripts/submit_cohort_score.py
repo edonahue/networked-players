@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import uuid
 from datetime import UTC, datetime
@@ -37,6 +38,32 @@ OUTPUTS = (
     "review-report.md",
     "scoring-diagnostics.json",
 )
+
+
+_DISK_RESERVE_GB = 2.0
+_SIZE_UNITS = {
+    "KB": 10**3,
+    "MB": 10**6,
+    "GB": 10**9,
+    "TB": 10**12,
+    "KIB": 2**10,
+    "MIB": 2**20,
+    "GIB": 2**30,
+    "TIB": 2**40,
+}
+
+
+def _min_free_disk_gb(requested: float | None, max_temp_directory_size: str) -> float:
+    """The preflight floor in GiB: the explicit one, or the spill ceiling plus
+    a reserve for inputs, outputs and whatever else shares the disk."""
+    if requested is not None:
+        return requested
+    if not max_temp_directory_size:
+        return _DISK_RESERVE_GB
+    match = re.fullmatch(r"\s*([\d.]+)\s*([A-Za-z]+)\s*", max_temp_directory_size)
+    if match is None or match[2].upper() not in _SIZE_UNITS:
+        raise SystemExit(f"can't read --max-temp-directory-size {max_temp_directory_size!r}")
+    return float(match[1]) * _SIZE_UNITS[match[2].upper()] / 2**30 + _DISK_RESERVE_GB
 
 
 def _arguments() -> argparse.Namespace:
@@ -78,11 +105,12 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument(
         "--min-free-disk-gb",
         type=float,
-        default=2.0,
+        default=None,
         help=(
             "refuse to dispatch if the target worker has less than this much "
-            "free disk (preflight, checked read-only right before staging; "
-            "see the zimaworker1 disk-full incident)"
+            "free disk. Default: the spill ceiling above plus 2 GB, so a run that "
+            "spills up to its ceiling can't fill the disk (preflight, checked "
+            "read-only right before staging; see the zimaworker1 disk-full incident)"
         ),
     )
     parser.add_argument("--replace", action="store_true")
@@ -209,7 +237,7 @@ def main() -> int:
         inventory_path=INVENTORY,
         repo_root=REPO_ROOT,
         hostvars=hostvars,
-        min_free_disk_gb=args.min_free_disk_gb,
+        min_free_disk_gb=_min_free_disk_gb(args.min_free_disk_gb, args.max_temp_directory_size),
         max_retries=declared_max_retries(request.workload_id, args.max_retries),
         worker_id_filter=args.worker_id,
     )

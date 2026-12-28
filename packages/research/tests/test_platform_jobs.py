@@ -125,6 +125,7 @@ def test_degree_distribution_handler_computes_a_real_metric(tmp_path: Path) -> N
     assert report["node_count"] == 2
     assert report["edge_count"] == 1
     assert report["max_degree"] == 1
+    assert report["degree_histogram"] == [{"degree": 1, "artists": 2}]
     assert outputs[0].name == "degree-distribution"
 
 

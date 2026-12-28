@@ -148,3 +148,17 @@ def test_validate_album_credit_membership_cli_wiring(
     assert exit_code == 0
     result = json.loads(capsys.readouterr().out)
     assert result == {"ok": True, "albums": 1}
+
+
+def test_build_refuses_credits_from_another_month(
+    onehop_dataset: Path, catalog_path: Path, tmp_path: Path
+) -> None:
+    manifest_path = onehop_dataset / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest_path.write_text(json.dumps({**manifest, "snapshot_date": "20250101"}))
+    output_path = tmp_path / "credit-membership.v1.json"
+    command = ["build-album-credit-membership", "--onehop-root", str(onehop_dataset)]
+    command += ["--catalog", str(catalog_path), "--output", str(output_path)]
+    with pytest.raises(ValueError, match="snapshot mismatch"):
+        main([*command, "--generated-at", "2026-08-07T00:00:00+00:00"])
+    assert not output_path.exists()

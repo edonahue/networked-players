@@ -172,8 +172,7 @@ re-audit, per that trigger.
 
 Round 1 (179 → 217 albums) triggers this document's revisit clause again. This is
 that manual pass, run against the committed catalog by
-`expansion_round == 1`: 30 `editorial` (the owner's approved collection-sourced
-shortlist), 6 `graph_rich`, and 2 `editorial` from the `top-albums-v1.json`
+`expansion_round == 1`: 30 `editorial` (the owner's approved shortlist), 6 `graph_rich`, and 2 `editorial` from the `top-albums-v1.json`
 backbone that became matchable only once the corpus widened.
 
 **One album flagged, and deliberately kept.**
