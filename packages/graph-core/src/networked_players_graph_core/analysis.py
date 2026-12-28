@@ -16,6 +16,8 @@ from typing import Any
 
 import duckdb
 
+from networked_players_contracts.catalog import build_parameters_failures
+
 from .album_policy import master_non_studio_sql
 from .challenge import MatchedAlbum, _year_from_released, match_albums, release_eligibility_reason
 from .graph import CreditGraph, _not_placeholder_sql, read_parquet_sql
@@ -780,6 +782,7 @@ def validate_album_catalog(catalog: dict[str, Any]) -> None:
         failures.append("snapshot_date is required")
     if not catalog.get("generated_by"):
         failures.append("generated_by is required")
+    failures.extend(build_parameters_failures(catalog))
 
     albums = catalog.get("albums", [])
     if not albums:

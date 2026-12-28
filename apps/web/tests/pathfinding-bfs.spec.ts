@@ -10,7 +10,7 @@
 // instead of hand-built inline objects, so a new malformed case added there
 // is automatically exercised on both sides.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -130,6 +130,20 @@ test("validatePathfindingGraph rejects a non-object", async () => {
   expect(await validatePathfindingGraph(null)).toBeNull();
   expect(await validatePathfindingGraph("not a graph")).toBeNull();
 });
+
+const malformedFixtures = readdirSync(fixtureDir)
+  .filter((file) => /^malformed-.*\.json$/.test(file))
+  .map((file) => file.replace(/\.json$/, ""));
+
+test("the shared malformed fixtures are found", () => {
+  expect(malformedFixtures.length).toBeGreaterThan(0);
+});
+
+for (const name of malformedFixtures) {
+  test(`validatePathfindingGraph rejects ${name}`, async () => {
+    expect(await validatePathfindingGraph(loadFixture(name))).toBeNull();
+  });
+}
 
 test("validatePathfindingGraph rejects non-monotonic offsets", async () => {
   const broken = loadFixture("malformed-non-monotonic-offsets");

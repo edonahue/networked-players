@@ -646,6 +646,8 @@ function reconstructPath(
 export interface AlbumEndpoint {
   artistId: number;
   roleText: string;
+  /** The album's own release, which carries the credit. */
+  releaseId: number;
 }
 
 export type AlbumRouteResult =
@@ -690,9 +692,17 @@ export function stripAlbumAnchors(hops: PathHop[]): {
   if (first.role_a !== ALBUM_ANCHOR_SENTINEL) return null;
   if (last.role_b !== ALBUM_ANCHOR_SENTINEL) return null;
   return {
-    endpointA: { artistId: first.artist_b_id, roleText: first.role_b },
+    endpointA: {
+      artistId: first.artist_b_id,
+      roleText: first.role_b,
+      releaseId: first.release_id,
+    },
     hops: hops.slice(1, hops.length - 1),
-    endpointB: { artistId: last.artist_a_id, roleText: last.role_a },
+    endpointB: {
+      artistId: last.artist_a_id,
+      roleText: last.role_a,
+      releaseId: last.release_id,
+    },
   };
 }
 

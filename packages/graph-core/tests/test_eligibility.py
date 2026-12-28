@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
 import duckdb
 
 from networked_players_graph_core.eligibility import (
@@ -117,3 +120,13 @@ def test_performer_role_category_matches_the_first_eligible_component() -> None:
 def test_performer_role_category_falls_back_for_ineligible_role() -> None:
     assert performer_role_category("Producer") == "performer"
     assert performer_role_category(None) == "performer"
+
+
+def test_the_site_has_the_same_performer_tokens() -> None:
+    """`roleTaxonomy.ts` keeps its own copy of the list; a one-sided edit fails here."""
+    site = Path(__file__).resolve().parents[3] / "apps" / "web" / "src" / "game" / "roleTaxonomy.ts"
+    block = re.search(
+        r"const PERFORMER_TOKENS = new Set\(\[(.*?)\]\);", site.read_text(encoding="utf-8"), re.S
+    )
+    assert block is not None
+    assert set(re.findall(r'^\s*"([^"]+)",', block.group(1), re.M)) == _PERFORMER_ROLE_TOKENS

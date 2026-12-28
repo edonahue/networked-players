@@ -3253,8 +3253,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "known leak patterns, not editorial judgment.",
             file=sys.stderr,
         )
+        parameters = build_parameters_summary(challenge_resolved)
+        # The artifact records the normalized limit (0 means none, stamped null).
+        parameters["max_frontier_expansion"]["value"] = max_frontier_expansion
         report["build_parameters"] = {
-            **build_parameters_summary(challenge_resolved),
+            **parameters,
             "max_paths": {"value": max_paths, "source": max_paths_source},
         }
         print(json.dumps(report, indent=2, sort_keys=True))

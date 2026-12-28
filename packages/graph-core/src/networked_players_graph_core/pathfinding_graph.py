@@ -119,9 +119,15 @@ def _join_role_texts(texts: Iterable[str]) -> str:
 
 def _joined_roles(rows: list[dict[str, Any]]) -> str:
     """`_join_role_texts` over a batch of raw `credit_rows_for_release_batch`
-    rows for one artist on one release."""
+    rows for one artist on one release.
+
+    Leaves out credits that can never make an edge (`Written-By`, `Design`,
+    a sample): the text is shown as the reason for the hop. A billed artist
+    whose only other credit is `Written-By` is there through the billing."""
     texts = (row.get("role_text") for row in rows)
-    return _join_role_texts(text for text in texts if isinstance(text, str))
+    return _join_role_texts(
+        text for text in texts if isinstance(text, str) and not edge_ineligible_role(text)
+    )
 
 
 def _membership_roles_by_album(
@@ -138,7 +144,7 @@ def _membership_roles_by_album(
             artist_id = int(credit["artist_id"])
             artist_ids_by_album[album_id].add(artist_id)
             role_text = credit.get("role_text")
-            if role_text:
+            if role_text and not edge_ineligible_role(str(role_text)):
                 texts_by_key[(album_id, artist_id)].append(str(role_text))
     return {
         (album_id, artist_id): _join_role_texts(texts_by_key.get((album_id, artist_id), []))
