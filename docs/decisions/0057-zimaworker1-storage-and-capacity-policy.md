@@ -192,7 +192,7 @@ Real, live-verified against zimaworker1:
   supply the sudo password (a real, repeatedly-confirmed environment
   constraint, not a skipped step — `ansible -b -K` and the `usermod`
   group-membership workaround were both attempted and both failed
-  non-interactively; `id erich`/`sudo -n -l` before and after confirm
+  non-interactively; `id <operator>`/`sudo -n -l` before and after confirm
   nothing changed). The "coarser fix" the plan names
   (`journalctl --vacuum-size=`, tightening `SystemMaxUse=`) *also* requires
   root, so even that fallback could not be applied this session — this is

@@ -104,7 +104,7 @@ matching `GRAPH_BENCHMARK_METHOD.md`'s own precedent:
 (components, community detection, bridge-contributor ranking) over a
 bounded topic corpus — it wins decisively on both speed and memory at the
 real scope this platform runs at, and it's the only one of the three
-candidates with built-in community detection. NetworkX stays available as
+with Leiden built in (NetworkX has its own, slower modularity search). NetworkX stays available as
 the readable correctness baseline for tests and for any future workload
 igraph doesn't cover cleanly. rustworkx is not adopted for this platform
 at this time — its construction speed doesn't offset the lack of

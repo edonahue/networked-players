@@ -131,6 +131,11 @@ def public_album_catalog_failures(catalog: Any) -> list[str]:
                 or (target_count < 0)
             ):
                 failures.append("build_parameters.target_count must be a non-negative integer")
+            elif "target_count" in catalog and catalog["target_count"] != target_count:
+                failures.append(
+                    f"build_parameters.target_count {target_count} disagrees with the "
+                    f"catalog's own target_count {catalog['target_count']!r}"
+                )
             expansion_round = build_parameters.get("expansion_round")
             if (
                 not isinstance(expansion_round, int)

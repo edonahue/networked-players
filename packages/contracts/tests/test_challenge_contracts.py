@@ -291,3 +291,14 @@ def test_non_object_build_parameters_is_rejected() -> None:
     artifact["provenance"]["build_parameters"] = "not an object"
     failures = challenge_failures(artifact)
     assert any("build_parameters must be an object" in f for f in failures)
+
+
+def test_an_unrecorded_frontier_limit_is_rejected() -> None:
+    artifact = _artifact()
+    artifact["provenance"] = deepcopy(artifact["provenance"])
+    artifact["provenance"]["build_parameters"] = {
+        "max_paths": 400,
+        "max_hops": 4,
+        "carried_forward_pairs_used": True,
+    }
+    assert any("max_frontier_expansion is missing" in f for f in challenge_failures(artifact))

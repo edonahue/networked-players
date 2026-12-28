@@ -387,7 +387,9 @@ export async function initRoutes(): Promise<void> {
     wireRadioTray(artistTray, () => artistChips);
     artistStep.hidden = false;
     livePolite.textContent =
-      "Path length confirmed. Optionally name the connecting artist.";
+      lengthGuess === route.kind
+        ? "Path length confirmed. Optionally name the connecting artist."
+        : "Not quite: this route takes two hops. Optionally name the connecting artist.";
     artistChips[0]?.focus();
   }
 

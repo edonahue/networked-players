@@ -95,9 +95,9 @@ def read_previous_build_parameters(
         raise BuildParametersError(f"{flag} does not contain a JSON object")
 
     if at == "provenance":
-        provenance = payload.get("provenance")
-        if provenance is None:
+        if "provenance" not in payload:
             return None
+        provenance = payload["provenance"]
         if not isinstance(provenance, dict):
             raise BuildParametersError(f"{flag}: provenance is not an object")
         container: dict[str, Any] = provenance

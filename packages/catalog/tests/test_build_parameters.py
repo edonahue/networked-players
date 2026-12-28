@@ -127,6 +127,8 @@ def test_malformed_provenance_raises_rather_than_reporting_absent() -> None:
         read_previous_build_parameters(
             {"provenance": "nope"}, flag="--carry-forward-challenge", at="provenance"
         )
+    with pytest.raises(BuildParametersError, match="provenance is not an object"):
+        read_previous_build_parameters({"provenance": None}, flag="--x", at="provenance")
 
 
 def test_non_object_artifact_raises() -> None:

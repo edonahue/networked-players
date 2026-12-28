@@ -145,6 +145,9 @@ def test_granular_subcommands_compose_to_the_same_result(
     )
 
     run_root = research_root / "jane" / "runs" / "20260804T000000Z"
+    recorded = json.loads((run_root / "manifest.json").read_text())
+    assert recorded["corpus_version"].startswith("research-corpus-v1-")
+    assert (run_root / "request.json").is_file()
     assert (run_root / "findings.json").is_file()
     assert (run_root / "report" / "index.md").is_file()
 

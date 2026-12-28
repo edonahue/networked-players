@@ -437,3 +437,18 @@ test("isDimmed still exempts the center from every filter", () => {
   };
   expect(isDimmed(center, new Set(["vocals"]))).toBe(false);
 });
+
+test("a neighbor's filter categories come from the connection on screen", () => {
+  const graph = starGraphWithAlbumAnchor();
+  const view = buildView(
+    graph,
+    buildArtistIndex(graph),
+    new Map([[200, contributor({ artist_id: 200 })]]),
+    100,
+  );
+  const byId = new Map(view?.neighbors.map((n) => [n.artistId, n]));
+  // Bob's index entry says "engineering"; this connection credits a guitar.
+  expect(byId.get(200)?.roleCategories).toEqual(["strings"]);
+  // Dan has no index entry at all.
+  expect(byId.get(400)?.roleCategories).toEqual(["percussion_keys"]);
+});

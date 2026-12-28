@@ -253,6 +253,20 @@ test("a two-hop route offers an optional connecting-artist guess before reveal",
   );
 });
 
+test("a wrong path length is never announced as confirmed", async ({
+  page,
+}) => {
+  await routeFixtures(page);
+  await page.goto("/play/routes/?route=route-0000000002&motion=off");
+  await page
+    .locator('[data-testid="routes-length-tray"] .chip[data-length="one_hop"]')
+    .click();
+  await expect(page.getByTestId("routes-artist-step")).toBeVisible();
+  const live = page.getByTestId("routes-live-region");
+  await expect(live).toContainText("takes two hops");
+  await expect(live).not.toContainText("confirmed");
+});
+
 test("skipping the connecting-artist guess still reveals honestly", async ({
   page,
 }) => {

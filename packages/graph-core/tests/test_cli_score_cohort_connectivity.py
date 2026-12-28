@@ -111,3 +111,18 @@ def test_score_cohort_connectivity_cli_accepts_guardrail_flags(
     assert exit_code == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["by_status"]["found"] == 1
+
+
+def test_a_full_snapshot_is_refused_before_scoring(
+    dataset_root: Path, tmp_path: Path, capsys
+) -> None:
+    manifest_path = dataset_root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest.pop("expansion", None)
+    manifest_path.write_text(json.dumps(manifest))
+    resolved_path = tmp_path / "resolved.json"
+    resolved_path.write_text(json.dumps(RESOLVED))
+    command = ["score-cohort-connectivity", "--resolved", str(resolved_path)]
+    command += ["--dataset", str(dataset_root), "--output-dir", str(tmp_path / "out")]
+    assert main(command) == 1
+    assert "not a bounded scoring corpus" in capsys.readouterr().err

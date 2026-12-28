@@ -20,7 +20,8 @@ Current roles:
 
 The Swarm described above is real and running today, not scaffolding — a single-manager
 Swarm with the x86 worker and the three active Pi workers all joined and smoke-tested,
-recovery-drilled (drain/remove/rejoin), and backed up/restored for real. See
+recovery-drilled (drain/remove/rejoin), and backed up. A real restore was tested for the
+coordination stack; the Swarm manager's own backup has only had its archive checked. See
 `docs/BUILD_PLAN.md`'s "Where things stand today" section and its status table for the
 full, dated evidence trail. What lives in this directory:
 

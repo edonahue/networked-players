@@ -75,8 +75,9 @@ a.mode-card:focus-visible {
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
 }
 .mode-card[data-tone="rust"] .mode-card__kicker {
+  /* Pushed toward --ink: plain --warm on its own 20% tint is under 4:1. */
   background: color-mix(in srgb, var(--warm) 20%, var(--surface-soft));
-  color: var(--warm);
+  color: color-mix(in srgb, var(--warm) 65%, var(--ink));
   border-color: color-mix(in srgb, var(--warm) 40%, var(--line));
 }
 .mode-card[data-tone="gold"] .mode-card__kicker {

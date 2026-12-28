@@ -145,3 +145,20 @@ def test_extract_release_card_tier_below_trust_threshold_falls_back() -> None:
     artifact = extract_candidates_from_html(html, source=_source())
     assert artifact.candidates == []
     assert "no candidate entries detected" in artifact.notes
+
+
+def test_a_linked_title_and_a_year_in_the_title_are_kept() -> None:
+    entry = (
+        '<li>1. Prince - 1999 (1982)</li><li>2. Ann - <a href="/master/123">Album</a> (1970)</li>'
+    )
+    artifact = extract_candidates_from_html(f"<ol>{entry * 2}</ol>", source=_source())
+    first, second = artifact.candidates[:2]
+    assert (first.artist, first.title, first.year) == ("Prince", "1999", 1982)
+    assert (second.artist, second.title, second.master_id) == ("Ann", "Album", 123)
+
+
+def test_a_plain_numbered_list_is_read_and_other_lists_are_not() -> None:
+    albums = "".join(f"<li>Artist {n} - Album {n} (197{n})</li>" for n in range(4))
+    html = f"<ul><li>Home</li><li>Shop</li></ul><ol>{albums}</ol><ol><li>Terms</li></ol>"
+    artifact = extract_candidates_from_html(html, source=_source())
+    assert [c.title for c in artifact.candidates] == [f"Album {n}" for n in range(4)]

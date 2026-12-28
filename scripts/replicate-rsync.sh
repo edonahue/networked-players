@@ -61,6 +61,9 @@ if [[ ! -d "${LOCAL_DATASET_ROOT}" ]]; then
 fi
 
 echo "Syncing ${LOCAL_DATASET_ROOT}/ -> ${SSH_TARGET}:${REMOTE_PARTIAL}/ ..."
+# rsync makes only the last folder of a path; on a first run the ones above it
+# are missing too.
+ssh "${SSH_TARGET}" "mkdir -p '${REMOTE_PARTIAL}'"
 rsync -av --delete "${LOCAL_DATASET_ROOT}/" "${SSH_TARGET}:${REMOTE_PARTIAL}/"
 
 echo "Swapping into place at ${REMOTE_FINAL} ..."

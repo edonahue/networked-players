@@ -248,3 +248,20 @@ def test_no_descriptor_produces_a_positive_quality_claim() -> None:
     future edit that adds one has to delete this test and say why."""
     assert "studio_album" not in CAVEAT_FLAG_NAMES
     assert caveat_flags_for_descriptors(frozenset({"Album", "LP", "Stereo"})) == 0
+
+
+@pytest.mark.parametrize(
+    "uri", ["http://i.discogs.com/a.jpg", "https://evil.example/x://i.discogs.com/a.jpg"]
+)
+def test_a_cover_must_really_be_on_the_approved_host(uri: str) -> None:
+    registry = deepcopy(_registry())
+    registry["cover_uri150s"] = [uri, None]
+    failures = evidence_release_registry_failures(registry, _catalog())
+    assert any("cover_uri150s[0]" in f for f in failures)
+
+
+def test_an_album_on_another_release_is_rejected() -> None:
+    registry = deepcopy(_registry())
+    registry["relation_to_catalog_album_ids"].reverse()
+    failures = evidence_release_registry_failures(registry, _catalog())
+    assert any("the catalog's main release for it is" in f for f in failures)

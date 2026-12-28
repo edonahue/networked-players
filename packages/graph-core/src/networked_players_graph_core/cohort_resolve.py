@@ -288,6 +288,7 @@ def build_resolved_cohort(
 
 
 def write_resolved_cohort(artifact: dict[str, Any], path: Path) -> None:
+    validate_resolved_cohort(artifact)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(artifact, indent=2, sort_keys=True) + "\n")
 

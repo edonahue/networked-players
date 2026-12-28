@@ -12,6 +12,7 @@ import {
   isGuitarRole,
   isPerformerRole,
   isRhythmSectionRole,
+  performanceCategories,
   PERFORMER_TOKEN_COUNT,
   rhythmSectionEdgeFilter,
 } from "../src/game/roleTaxonomy";
@@ -319,4 +320,13 @@ test.describe("ROLE_CATEGORY_LABEL parity", () => {
     expect(labels.every((l) => l.trim().length > 0)).toBe(true);
     expect(new Set(labels).size).toBe(labels.length);
   });
+});
+
+test("commas inside a note don't split a credit", () => {
+  expect(isGuitarRole("Guitar [Acoustic, Uncredited]")).toBe(true);
+  expect(isRhythmSectionRole("Bass [Fretless, 5-String]")).toBe(true);
+  expect(isGuitarRole("Producer [Vocals, Guitar]")).toBe(false);
+  expect(
+    performanceCategories("Synthesizer [Prophet 5, Fairlight], Vocals"),
+  ).toEqual(["keys", "vocals"]);
 });

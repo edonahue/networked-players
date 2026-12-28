@@ -187,8 +187,13 @@ def _research_corpus_check_handler(
     del request
     manifest_path = input_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
+    files = manifest.get("files")
     failures: list[str] = []
-    for entry in manifest.get("files", []):
+    if not isinstance(files, list) or not files:
+        # Checking nothing is not the same as finding nothing wrong.
+        failures.append("manifest.json lists no files")
+        files = []
+    for entry in files:
         relative_path = entry["path"]
         file_path = input_dir / relative_path
         if not file_path.is_file():
@@ -208,7 +213,7 @@ def _research_corpus_check_handler(
         "schema_version": 1,
         "valid": not failures,
         "failures": failures,
-        "file_count": len(manifest.get("files", [])),
+        "file_count": len(files),
     }
     (output_dir / "corpus-check-report.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n"

@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import {
   STORAGE_KEY,
+  currentStreak,
   emptyStore,
   load,
   migrate,
@@ -138,4 +139,12 @@ test("v2 migration discards a malformed daily entry rather than throwing", () =>
   expect(migrated.daily).toEqual({
     "2026-01-04": { shareString: "ok", rating: "clean" },
   });
+});
+
+test("a missed day ends the streak that is shown", () => {
+  const store = recordDaily(emptyStore(), "2026-01-05", "clean", "share");
+  expect(currentStreak(store, "2026-01-05")).toBe(1);
+  expect(currentStreak(store, "2026-01-06")).toBe(1);
+  expect(currentStreak(store, "2026-01-07")).toBe(0);
+  expect(currentStreak(emptyStore(), "2026-01-05")).toBe(0);
 });

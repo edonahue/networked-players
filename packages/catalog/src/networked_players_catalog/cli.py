@@ -786,7 +786,8 @@ def _parser() -> argparse.ArgumentParser:
         help="repeat once per OLDER, already-frozen generation referenced by an existing "
         "schedule entry, e.g. gen-1=apps/web/public/data/game/generations/gen-1/rounds.json "
         "-- needed only so the post-write validation can re-verify the whole manifest, not "
-        "just the newest generation; omit and only the newest generation will be checked",
+        "just the newest generation; without it, a manifest with entries from older "
+        "generations is refused",
     )
 
     validate_connection_daily = subparsers.add_parser(
@@ -6138,6 +6139,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             if preflight_failure is not None:
                 print(preflight_failure, file=sys.stderr)
                 return 1
+
+        dataset_manifest = json.loads((args.dataset / "manifest.json").read_text())
+        if "expansion" not in dataset_manifest:
+            print(
+                f"ERROR: {args.dataset} is a full snapshot, not a bounded scoring corpus. "
+                "Pass the one-hop corpus.",
+                file=sys.stderr,
+            )
+            return 1
 
         summary = score_cohort_to_directory(
             resolved_path=args.resolved,

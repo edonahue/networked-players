@@ -123,10 +123,10 @@ function loadRegistry(): Map<string, ReleaseImage> {
       // catalog row for this album id -- catches a registry entry built
       // against a different pressing than the one the catalog now points
       // at, even when the registry's own top-level catalog_version matches.
+      // An entry without a usable id can't show that it matches either.
       const canonicalReleaseId = mainReleaseIdByAlbum.get(e.album_id);
       if (
         canonicalReleaseId !== undefined &&
-        typeof e.main_release_id === "number" &&
         e.main_release_id !== canonicalReleaseId
       ) {
         continue;

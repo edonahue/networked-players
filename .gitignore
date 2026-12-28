@@ -37,6 +37,7 @@ apps/web/tests/fixtures/.generated/
 # Environment and secrets
 .env
 .env.*
+.envrc
 !.env.example
 *.pem
 *.key

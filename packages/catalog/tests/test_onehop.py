@@ -473,3 +473,14 @@ def test_quiet_suppresses_progress_output_default_does_not(
 
     expand_one_hop(seed_path, dataset, tmp_path / "onehop-quiet", quiet=True)
     assert capsys.readouterr().err == ""
+
+
+def test_a_seed_release_with_only_a_placeholder_artist_is_kept(tmp_path: Path) -> None:
+    dataset = _write_source_dataset(tmp_path)
+    # 111 is credited only to "Various Artists": it adds nobody to the
+    # frontier, but it's in the seed, so it belongs in the corpus.
+    seed_path = _write_seed(tmp_path, [110, 111])
+    expand_one_hop(seed_path, dataset, tmp_path / "onehop")
+    output = tmp_path / "onehop" / f"snapshot={SNAPSHOT}"
+    assert _column(output, "releases", "release_id") == [110, 111]
+    assert _column(output, "frontier_artists", "artist_id") == [40]

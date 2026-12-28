@@ -254,6 +254,19 @@ export function setComplete(set: SetState): boolean {
   return set.entries.length >= SET_SIZE;
 }
 
+/** The streak as it stands on `today` (a local YYYY-MM-DD date). The stored
+ * number is only updated when a daily is played, so after a missed day it
+ * still holds the streak that has already ended. */
+export function currentStreak(store: GameStore, today: string): number {
+  const last = store.streak.lastDailyDate;
+  if (last === null) return 0;
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  return last >= yesterday.toISOString().slice(0, 10)
+    ? store.streak.current
+    : 0;
+}
+
 /** Record a daily result; streak counts consecutive solved daily dates. */
 export function recordDaily(
   store: GameStore,

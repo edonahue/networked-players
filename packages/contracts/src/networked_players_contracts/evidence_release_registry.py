@@ -179,7 +179,11 @@ def evidence_release_registry_failures(registry: Any, catalog: Any) -> list[str]
             f"does not match the canonical catalog's catalog_version {catalog_version!r}"
         )
 
-    catalog_album_ids = {a.get("id") for a in catalog.get("albums", []) if isinstance(a, dict)}
+    main_release_by_album = {
+        a.get("id"): a.get("main_release_id")
+        for a in catalog.get("albums", [])
+        if isinstance(a, dict)
+    }
 
     release_ids = registry.get("release_ids")
     if not isinstance(release_ids, list):
@@ -249,7 +253,7 @@ def evidence_release_registry_failures(registry: Any, catalog: Any) -> list[str]
         cover_uri150s = []
     for i, uri in enumerate(cover_uri150s):
         if uri is not None and (
-            not isinstance(uri, str) or f"://{_APPROVED_COVER_HOST}/" not in uri
+            not isinstance(uri, str) or not uri.startswith(f"https://{_APPROVED_COVER_HOST}/")
         ):
             failures.append(
                 f"cover_uri150s[{i}] must be null or hotlink {_APPROVED_COVER_HOST} "
@@ -260,9 +264,17 @@ def evidence_release_registry_failures(registry: Any, catalog: Any) -> list[str]
     if not isinstance(relations, list):
         relations = []
     for i, album_id in enumerate(relations):
-        if album_id is not None and album_id not in catalog_album_ids:
+        if album_id is None:
+            continue
+        if album_id not in main_release_by_album:
             failures.append(
                 f"relation_to_catalog_album_ids[{i}] {album_id!r} is not in the canonical catalog"
+            )
+        elif i < len(release_ids) and release_ids[i] != main_release_by_album[album_id]:
+            failures.append(
+                f"relation_to_catalog_album_ids[{i}] {album_id!r} is given to release "
+                f"{release_ids[i]!r}, but the catalog's main release for it is "
+                f"{main_release_by_album[album_id]!r}"
             )
 
     if schema_version == 2:

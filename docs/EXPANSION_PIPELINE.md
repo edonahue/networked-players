@@ -60,9 +60,9 @@ slice. It now:
   there carries none of ADR 0018's public-artifact restriction — the same private-timing
   discipline `local/benchmarks/` already applies elsewhere in this repo.
 
-Record the first real run's numbers here once Round 1 actually executes `expand-one-hop` — that
-baseline is the number any future true-host-split decision must be gated on (plan §17's own
-revisit trigger).
+Round 1's measured times are the baseline for any future true-host-split decision (plan §17's
+own revisit trigger). They stay in the private manifest and `local/benchmarks/`, never here
+(ADR 0018).
 
 ## Other long-running builders: the same progress-logging fix
 
@@ -422,7 +422,7 @@ Limits of the check and of the scope rule:
 1 for the 38 new; 211 featured). Every album documented: `albums_missed: 0`, 575 challenge
 paths. Contributor index 530 → 639 (185 added, 76 removed), **0 of 173 published path
 endpoints lost**. Album art 217/217. Record Routes 350 rounds (150 one-hop + 200 two-hop).
-Connection Guesser 343 → 500 rounds, 145 → 190 albums. `graph.v4` gzip grew 1.15× (gate
+Connection Guesser 500 rounds before and after, 145 → 190 albums. `graph.v4` gzip grew 1.15× (gate
 ≤1.6×, absolute ≤2.5 MB). Lane composition as published: 54 editorial, 163 pre-resolved,
 0 generic candidates.
 

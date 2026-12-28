@@ -84,4 +84,4 @@ order a pure function of row content.
 - `--max-retained-releases` exceeded → hard error **before** any table is written.
 - Existing output without `--overwrite` → hard error (immutable by default).
 - Self-check before the atomic rename: every seed release retained; every retained
-  release provable by a playable frontier credit; zero orphan tracks/credits.
+  release that is not itself a seed provable by a playable frontier credit; zero orphan tracks/credits.

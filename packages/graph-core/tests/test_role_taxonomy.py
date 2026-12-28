@@ -220,3 +220,12 @@ def test_corpus_coverage_report_over_a_small_synthetic_corpus() -> None:
     unknown_texts = {entry["role_text"] for entry in report["unknown_role_text_frequency"]}
     assert "Some Unmatched Text" in unknown_texts
     assert "" in unknown_texts  # None normalized to "" per the report's own contract
+
+
+def test_commas_inside_a_note_do_not_split_the_credit() -> None:
+    text = "Synthesizer [Prophet 5, Fairlight], Arranged By [Rhythm, Vocals]"
+    expected = (RoleCategory.PERCUSSION_KEYS, RoleCategory.ARRANGEMENT)
+    assert classify_role(text) == expected
+    row = duckdb.execute(f"SELECT {classify_role_sql('r')} FROM (SELECT ? AS r)", [text]).fetchone()
+    assert row is not None
+    assert sorted(row[0]) == sorted(category.value for category in expected)

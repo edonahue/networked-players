@@ -29,7 +29,6 @@
     dataset_fetch_tools_dir: "{{ catalog_cache_root | default('') }}/.tools"
     verify_only: false
     pi_cache_max_bytes: 2147483648
-    pi_dataset_name: discogs-onehop
   tasks:
     - name: Require catalog_cache_root (set in group_vars, see inventories/example)
       ansible.builtin.assert:
@@ -66,13 +65,13 @@
     - name: Fetch and verify the one-hop dataset (bounded, never the full catalog)
       ansible.builtin.command: >-
         python3 {{ dataset_fetch_tools_dir }}/dataset_fetch.py
-        --dest {{ catalog_cache_root }}/{{ pi_dataset_name }}/snapshot={{ snapshot }}
-        {% if verify_only | bool %}--verify-only{% else %}--base-url {{ catalog_data_url }}/{{ pi_dataset_name }}/snapshot={{ snapshot }} --max-total-bytes {{ pi_cache_max_bytes }}{% endif %}
+        --dest {{ catalog_cache_root }}/discogs-onehop/snapshot={{ snapshot }}
+        {% if verify_only | bool %}--verify-only{% else %}--base-url {{ catalog_data_url }}/discogs-onehop/snapshot={{ snapshot }} --max-total-bytes {{ pi_cache_max_bytes }}{% endif %}
       register: fetch_result
       changed_when: true
 
     - name: Report replication result
       ansible.builtin.debug:
         msg:
-          - "host: {{ inventory_hostname }}  dataset: {{ pi_dataset_name }}  snapshot: {{ snapshot }}"
+          - "host: {{ inventory_hostname }}  dataset: discogs-onehop  snapshot: {{ snapshot }}"
           - "{{ fetch_result.stdout }}"
