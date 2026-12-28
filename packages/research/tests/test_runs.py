@@ -30,12 +30,14 @@ def test_topic_and_corpus_and_runs_roots_nest_under_the_topic() -> None:
 
 def test_new_run_id_is_a_sortable_utc_timestamp() -> None:
     moment = datetime(2026, 8, 4, 12, 30, 45, tzinfo=UTC)
-    assert new_run_id(moment) == "20260804T123045Z"
+    assert new_run_id(moment).startswith("20260804T123045Z-")
+    # Two runs that start in the same second must not share a directory.
+    assert new_run_id(moment) != new_run_id(moment)
 
 
 def test_new_run_id_defaults_to_now() -> None:
     run_id = new_run_id()
-    assert re.fullmatch(r"\d{8}T\d{6}Z", run_id)
+    assert re.fullmatch(r"\d{8}T\d{6}Z-[0-9a-f]{6}", run_id)
 
 
 def test_run_paths_nest_correctly(tmp_path: Path) -> None:

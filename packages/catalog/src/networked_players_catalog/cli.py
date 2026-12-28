@@ -5795,6 +5795,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         from networked_players_graph_core.graph import CreditGraph
 
         catalog = json.loads(args.catalog.read_text())
+        onehop_manifest = json.loads((args.onehop_root / "manifest.json").read_text())
+        onehop_snapshot = str(
+            onehop_manifest.get("snapshot_date")
+            or onehop_manifest["expansion"]["source_snapshot_date"]
+        )
+        # The artifact is stamped with the catalog's date, so credits from
+        # another month would be published under a date they don't have.
+        if onehop_snapshot != str(catalog["snapshot_date"]):
+            raise ValueError(
+                f"snapshot mismatch: {args.onehop_root} is {onehop_snapshot}, "
+                f"the catalog is {catalog['snapshot_date']}"
+            )
         with CreditGraph.open(
             args.onehop_root, memory_limit=args.memory_limit, threads=args.threads
         ) as graph:

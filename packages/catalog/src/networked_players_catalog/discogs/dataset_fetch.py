@@ -81,10 +81,12 @@ def verify_dataset(dataset_root: Path) -> dict[str, Any]:
     """Recompute size+sha256 of every manifest file against what's on disk.
 
     Writes a fresh ``.verified.json`` marker on success. Raises FetchError
-    naming every missing or mismatched file on failure -- the marker is left
-    untouched (or absent) so a failed verify never looks validated.
+    naming every missing or mismatched file on failure. Any marker from an
+    earlier verify is removed first, so a dataset that went bad since then
+    never looks validated: `resolve_dataset` trusts the marker's presence.
     """
     dataset_root = Path(dataset_root)
+    (dataset_root / ".verified.json").unlink(missing_ok=True)
     manifest = _check_local_manifest(dataset_root)
 
     failures: list[str] = []

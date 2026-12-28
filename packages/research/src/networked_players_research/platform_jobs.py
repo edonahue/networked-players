@@ -50,6 +50,11 @@ def _degree_distribution_handler(
         "node_count": len(degree),
         "edge_count": len(pairs),
         "max_degree": max(degree.values()) if degree else 0,
+        # degree -> number of artists with that degree, in ascending order.
+        "degree_histogram": [
+            {"degree": value, "artists": count}
+            for value, count in sorted(Counter(degree.values()).items())
+        ],
     }
     (output_dir / "degree-distribution.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n"

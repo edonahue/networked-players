@@ -35,6 +35,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import duckdb
 import pyarrow.parquet as pq
@@ -122,6 +123,34 @@ def resolve_artist_seed(
     return SeedResolution(
         artist_id=int(artist_id), name=str(matched_name), matched_credits=int(credit_count)
     )
+
+
+# Raise when the retention rules or the written tables change: the same inputs
+# then give another corpus, and runs must be able to tell the two apart.
+CORPUS_BUILDER_VERSION = 2
+
+
+def topic_corpus_version(
+    seed_artist_ids: Sequence[int], source_manifest: dict[str, Any], *, topic: str, hop_tier: int
+) -> str:
+    """Identity of the corpus these inputs produce. The source's own file
+    hashes and parser/schema versions are part of it, so a month that was
+    parsed again after a parser fix doesn't pass for the first parse."""
+    snapshot_date = str(source_manifest["snapshot_date"])
+    seed = {
+        "topic": topic,
+        "hop_tier": hop_tier,
+        "seed_artist_ids": sorted(int(a) for a in seed_artist_ids),
+        "source_snapshot_date": snapshot_date,
+        "source_files": sorted(
+            [str(entry["path"]), str(entry["sha256"])] for entry in source_manifest.get("files", [])
+        ),
+        "source_schema_version": source_manifest.get("schema_version"),
+        "source_parser_version": source_manifest.get("parser_version"),
+        "output_schema_version": SCHEMA_VERSION,
+        "builder_version": CORPUS_BUILDER_VERSION,
+    }
+    return f"research-corpus-v1-{snapshot_date}-{content_hash(seed)}"
 
 
 def build_topic_corpus(
@@ -284,12 +313,6 @@ def build_topic_corpus(
         connection.close()
         shutil.rmtree(spill_dir, ignore_errors=True)
 
-        corpus_version_seed = {
-            "topic": topic,
-            "hop_tier": hop_tier,
-            "seed_artist_ids": sorted(int(a) for a in seed_artist_ids),
-            "source_snapshot_date": snapshot_date,
-        }
         manifest: dict[str, object] = {
             "dataset_manifest_version": 1,
             "schema_version": SCHEMA_VERSION,
@@ -305,8 +328,8 @@ def build_topic_corpus(
                 "topic": topic,
                 "hop_tier": hop_tier,
                 "seed_artist_ids": sorted(int(a) for a in seed_artist_ids),
-                "corpus_version": (
-                    f"research-corpus-v1-{snapshot_date}-{content_hash(corpus_version_seed)}"
+                "corpus_version": topic_corpus_version(
+                    seed_artist_ids, source_manifest, topic=topic, hop_tier=hop_tier
                 ),
                 "frontier_artist_count": frontier_count,
                 "retained_release_count": retained_count,

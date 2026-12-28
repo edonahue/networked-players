@@ -52,6 +52,10 @@ from networked_players_platform.staging import describe_artifact
 REPO_ROOT = Path(__file__).resolve().parents[1]
 INVENTORY = REPO_ROOT / "infra/ansible/inventories/local/hosts.yml"
 
+# A corpus check may land on a Raspberry Pi with 1 GB of memory and a small
+# card, and a one-hop corpus has no upper bound of its own.
+MAX_CORPUS_CHECK_BYTES = 256 * 1024 * 1024
+
 _WORKLOADS: dict[str, dict[str, Any]] = {
     "corpus-check": {
         "workload_id": "research.corpus-check",
@@ -120,9 +124,17 @@ def _input_relative_paths(workload: str, snapshot_dir: Path) -> list[str]:
 def _stage_inputs(
     workload: str, snapshot_dir: Path, input_dir: Path
 ) -> tuple[ArtifactDescriptor, ...]:
+    relative_paths = _input_relative_paths(workload, snapshot_dir)
+    if workload == "corpus-check":
+        total = sum((snapshot_dir / path).stat().st_size for path in relative_paths)
+        if total > MAX_CORPUS_CHECK_BYTES:
+            raise RuntimeError(
+                f"corpus is {total} bytes, over the {MAX_CORPUS_CHECK_BYTES}-byte limit for a "
+                "worker that may be a Raspberry Pi -- nothing was staged"
+            )
     input_dir.mkdir(parents=True)
     descriptors = []
-    for relative_path in _input_relative_paths(workload, snapshot_dir):
+    for relative_path in relative_paths:
         destination = input_dir / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(snapshot_dir / relative_path, destination)

@@ -151,3 +151,38 @@ def test_forbidden_phrase_in_a_finding_statement_raises(tmp_path) -> None:
     }
     with pytest.raises(ResearchReportError):
         write_findings(tmp_path / "findings.json", {"bridge_analysis": tainted})
+
+
+def test_a_question_about_influence_is_not_an_assertion_of_it() -> None:
+    results = {
+        "personnel_timeline": {
+            "albums": [
+                {
+                    "title": "Influenced By The Stars",
+                    "released": "1999",
+                    "contributors": [{"name": "Jane"}],
+                }
+            ]
+        }
+    }
+    text = render_markdown_report(
+        topic="Jamiroquai",
+        run_id="r",
+        questions=["Who influenced Jamiroquai?"],
+        analysis_results=results,
+        findings={"findings": []},
+    )
+    assert "Who influenced Jamiroquai?" in text
+    assert "Influenced By The Stars" in text
+
+
+def test_an_asserted_influence_in_the_report_still_raises() -> None:
+    finding = {"analysis": "x", "kind": "fact", "statement": "Jane influenced Bob."}
+    with pytest.raises(ResearchReportError):
+        render_markdown_report(
+            topic="t",
+            run_id="r",
+            questions=[],
+            analysis_results={},
+            findings={"findings": [finding]},
+        )

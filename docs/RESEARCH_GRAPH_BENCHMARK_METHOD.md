@@ -46,12 +46,15 @@ corpus, never the full canonical dataset.
 
 **What's recorded per library**: node/edge count (must agree across every
 library and against `load_edges`'s own raw/deduplicated counts — a
-correctness check, not just a timing one), construction time, peak traced
-memory (`tracemalloc`), connected-component count and largest-component
-size, and community-detection time/count where the library supports it
-(`None`, not a substituted algorithm, where it doesn't — rustworkx is
-reported honestly as "unavailable" for community detection in this pass,
-never silently swapped for a different metric).
+correctness check, not just a timing one), construction time, peak memory
+(growth of the whole process's peak resident memory, one fresh process per
+library; until 2026-12-28 this was `tracemalloc`, which can't see what
+igraph and rustworkx allocate themselves, so older memory comparisons don't
+hold), connected-component count and largest-component size, and
+community-detection time/count where the library supports it (`None`, not a
+substituted algorithm, where it doesn't — rustworkx is reported honestly as
+"unavailable" for community detection in this pass, never silently swapped
+for a different metric).
 
 **Correctness fixtures**: a small, hand-computable synthetic graph (two
 disconnected triangles — 6 nodes, 6 edges, 2 components of size 3 each)

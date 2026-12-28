@@ -34,6 +34,7 @@ from .corpus import (
     TopicCorpusError,
     build_topic_corpus,
     resolve_artist_seed,
+    topic_corpus_version,
 )
 from .report import (
     ResearchReportError,
@@ -339,11 +340,34 @@ def _resolve_seeds(dataset_root: Path, names: list[str]) -> list[int]:
 
 
 def _build_corpus(
-    config_path: Path, dataset_root: Path, research_root: Path, *, overwrite: bool
+    config_path: Path,
+    dataset_root: Path,
+    research_root: Path,
+    *,
+    overwrite: bool,
+    reuse: bool = False,
 ) -> dict[str, Any]:
+    """`reuse` returns the manifest of a corpus that these exact inputs
+    already produced, instead of refusing because it exists. One built from
+    other inputs is still refused by `build_topic_corpus`."""
     request = load_request(config_path)
     seed_artist_ids = _resolve_seeds(dataset_root, list(request.seed_artist_names))
     output_root = research_root / request.topic_slug() / "corpus"
+    source_manifest_path = dataset_root / "manifest.json"
+    if reuse and not overwrite and source_manifest_path.is_file():
+        source_manifest = json.loads(source_manifest_path.read_text())
+        existing = output_root / f"snapshot={source_manifest['snapshot_date']}" / "manifest.json"
+        if existing.is_file():
+            existing_manifest: dict[str, Any] = json.loads(existing.read_text())
+            expected = topic_corpus_version(
+                seed_artist_ids, source_manifest, topic=request.topic, hop_tier=request.hop_tier
+            )
+            if existing_manifest.get("topic", {}).get("corpus_version") == expected:
+                return existing_manifest
+            raise TopicCorpusError(
+                f"the corpus under {existing.parent} was built from other inputs or by an older "
+                "builder; pass --overwrite-corpus to build it again"
+            )
     manifest = build_topic_corpus(
         seed_artist_ids,
         dataset_root,
@@ -450,9 +474,16 @@ def main(argv: list[str] | None = None) -> int:
             started_at = datetime.now(UTC).isoformat()
             request = load_request(args.config)
             corpus_manifest = _build_corpus(
-                args.config, args.dataset, args.research_root, overwrite=args.overwrite_corpus
+                args.config,
+                args.dataset,
+                args.research_root,
+                overwrite=args.overwrite_corpus,
+                reuse=True,
             )
-            snapshot_root = _latest_corpus_snapshot(args.research_root, request.topic_slug())
+            snapshot_root = (
+                corpus_root(request.topic_slug(), research_root=args.research_root)
+                / f"snapshot={corpus_manifest['snapshot_date']}"
+            )
             results = _run_analyses(request, snapshot_root)
 
             run_id = new_run_id()

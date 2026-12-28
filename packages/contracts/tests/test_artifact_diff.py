@@ -124,3 +124,19 @@ def test_contributor_index_companion_version_fields_are_reported() -> None:
     assert field in report["version_field_changes"], field
     assert report["version_field_changes"][field]["old"] == "a"
     assert report["version_field_changes"][field]["new"] == "b"
+
+
+def test_a_length_change_does_not_hide_edits_to_the_elements_that_stayed() -> None:
+    old = {"albums": [{"id": "a", "year": 1}, {"id": "b", "year": 2}, {"id": "c", "year": 3}]}
+    new = {"albums": [{"id": "0", "year": 0}, {"id": "b", "year": 9}, {"id": "a", "year": 1}]}
+    new["albums"].append({"id": "d", "year": 4})
+    diffs = artifact_diff(old, new)["structural_diff"]
+    found = {(d["path"], d["change"]) for d in diffs}
+    assert found == {
+        ("$.albums", "list-length-changed"),
+        ("$.albums[id=c]", "removed"),
+        ("$.albums[id=0]", "added"),
+        ("$.albums[id=d]", "added"),
+        ("$.albums[id=b].year", "changed"),
+        ("$.albums", "reordered"),
+    }

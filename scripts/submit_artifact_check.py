@@ -220,6 +220,12 @@ def _daily_manifest_generation_rounds(manifest_path: Path) -> tuple[str, ...]:
             )
             raise SystemExit(1)
         relative = web_public_root / rounds_url.lstrip("/")
+        # Resolved, so `..` or a symlink can't reach a private file: whatever
+        # this returns is copied to every targeted worker.
+        public_data = (REPO_ROOT / web_public_root / "data").resolve()
+        if not (REPO_ROOT / relative).resolve().is_relative_to(public_data):
+            print(f"ABORT: rounds_url leaves the public data: {rounds_url}.", file=sys.stderr)
+            raise SystemExit(1)
         if not (REPO_ROOT / relative).is_file():
             print(f"ABORT: rounds_url does not resolve: {rounds_url}.", file=sys.stderr)
             raise SystemExit(1)

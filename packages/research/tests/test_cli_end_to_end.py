@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from networked_players_research.cli import main
 
 
@@ -145,3 +147,29 @@ def test_granular_subcommands_compose_to_the_same_result(
     run_root = research_root / "jane" / "runs" / "20260804T000000Z"
     assert (run_root / "findings.json").is_file()
     assert (run_root / "report" / "index.md").is_file()
+
+
+def test_research_run_twice_reuses_the_corpus_and_notices_other_inputs(
+    dataset_root: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config_path = _write_request(tmp_path / "request.json")
+    research_root = tmp_path / "research"
+    command = ["research-run", "--config", str(config_path)]
+    command += ["--dataset", str(dataset_root), "--research-root", str(research_root)]
+    corpus_manifest = research_root / "jane" / "corpus" / "snapshot=20260601" / "manifest.json"
+
+    assert main(command) == 0
+    first = corpus_manifest.read_text()
+    assert main(command) == 0
+    assert corpus_manifest.read_text() == first
+    assert len(list((research_root / "jane" / "runs").iterdir())) == 2
+
+    # The same month parsed again: another file hash, so another corpus.
+    source = dataset_root / "manifest.json"
+    payload = json.loads(source.read_text())
+    payload["files"] = [{"path": "table=credits/part-00000.parquet", "sha256": "0" * 64}]
+    source.write_text(json.dumps(payload))
+    assert main(command) == 1
+    assert "--overwrite-corpus" in capsys.readouterr().err
+    assert main([*command, "--overwrite-corpus"]) == 0
+    assert corpus_manifest.read_text() != first

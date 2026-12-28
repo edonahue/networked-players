@@ -20,10 +20,15 @@ public methodology this module implements.
 
 from __future__ import annotations
 
+import json
+import multiprocessing
+import os
+import platform
 import time
-import tracemalloc
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass
+from importlib.metadata import version
 from pathlib import Path
 
 import duckdb
@@ -82,14 +87,24 @@ class LibraryBenchmark:
         return asdict(self)
 
 
+def _process_memory_bytes(field: str) -> int:
+    """`VmRSS` (now) or `VmHWM` (highest so far) of this process, from Linux."""
+    for line in Path("/proc/self/status").read_text().splitlines():
+        if line.startswith(f"{field}:"):
+            return int(line.split()[1]) * 1024
+    raise RuntimeError(f"no {field} in /proc/self/status")
+
+
 def _timed_peak_memory[T](fn: Callable[[], T]) -> tuple[T, float, int]:
-    tracemalloc.start()
+    """Peak growth of the whole process while `fn` runs. `tracemalloc` would
+    only see Python's own objects, and igraph and rustworkx keep their graph
+    outside of those, so the three weren't comparable."""
+    Path("/proc/self/clear_refs").write_text("5")  # restart the high-water mark
+    before = _process_memory_bytes("VmRSS")
     start = time.perf_counter()
     result = fn()
     elapsed = time.perf_counter() - start
-    _current, peak = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
-    return result, elapsed, peak
+    return result, elapsed, max(0, _process_memory_bytes("VmHWM") - before)
 
 
 def benchmark_networkx(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
@@ -181,16 +196,59 @@ def benchmark_rustworkx(pairs: set[tuple[int, int]]) -> LibraryBenchmark:
     )
 
 
-def run_benchmark(corpus_snapshot_root: Path) -> dict[str, object]:
-    edges = load_edges(corpus_snapshot_root)
+def _in_own_process(
+    benchmark: Callable[[set[tuple[int, int]]], LibraryBenchmark], pairs: set[tuple[int, int]]
+) -> dict[str, object]:
+    """A fresh process per library, so memory that one of them freed can't
+    be handed to the next and hide what it needs."""
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
+        return pool.submit(benchmark, pairs).result().to_dict()
+
+
+def _provenance(corpus_snapshot_root: Path, max_artists_per_release: int) -> dict[str, object]:
+    """What it takes to repeat the measurement. Never the machine's name."""
+    manifest_path = corpus_snapshot_root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.is_file() else {}
+    return {
+        "hardware": {
+            "machine": platform.machine(),
+            "cpu_count": os.cpu_count(),
+            "memory_bytes": os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES"),
+        },
+        "python_version": platform.python_version(),
+        "corpus": {
+            "snapshot_date": manifest.get("snapshot_date"),
+            "corpus_version": manifest.get("topic", {}).get("corpus_version"),
+        },
+        "method": {
+            "max_artists_per_release": max_artists_per_release,
+            "memory": "growth of process peak resident memory, one process per library",
+            "library_versions": {
+                name: version(name) for name in ("networkx", "igraph", "rustworkx")
+            },
+        },
+        "input_bytes": sum(
+            path.stat().st_size
+            for table in ("credits", "releases")
+            for path in (corpus_snapshot_root / f"table={table}").glob("*.parquet")
+        ),
+    }
+
+
+def run_benchmark(
+    corpus_snapshot_root: Path, *, max_artists_per_release: int = 50
+) -> dict[str, object]:
+    edges = load_edges(corpus_snapshot_root, max_artists_per_release=max_artists_per_release)
     pairs = _undirected_dedup(edges)
     results = [
-        benchmark_networkx(pairs).to_dict(),
-        benchmark_igraph(pairs).to_dict(),
-        benchmark_rustworkx(pairs).to_dict(),
+        _in_own_process(benchmark, pairs)
+        for benchmark in (benchmark_networkx, benchmark_igraph, benchmark_rustworkx)
     ]
     return {
-        "schema_version": 1,
+        "schema_version": 2,
+        **_provenance(corpus_snapshot_root, max_artists_per_release),
+        "output_bytes": len(json.dumps(results)),
         "raw_edge_count": len(edges),
         "undirected_edge_count": len(pairs),
         "libraries": results,

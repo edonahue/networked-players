@@ -82,6 +82,22 @@ def _version_field_changes(old: Any, new: Any, _prefix: str = "") -> dict[str, d
     return changes
 
 
+_IDENTITY_KEYS = ("id", "album_id", "artist_id", "round_id", "release_id", "date")
+
+
+def _identity_key(*lists: list[Any]) -> str | None:
+    """The field that names each element, when both lists have one: every
+    element is a dict carrying it, with no value twice in the same list."""
+    for key in _IDENTITY_KEYS:
+        if all(
+            all(isinstance(item, dict) and isinstance(item.get(key), (str, int)) for item in items)
+            and len({item[key] for item in items}) == len(items)
+            for items in lists
+        ):
+            return key
+    return None
+
+
 def _structural_diff(old: Any, new: Any, path: str = "$") -> list[dict[str, Any]]:
     """A recursive added/removed/changed report. Dict keys are compared by
     name. Lists of equal length are compared index-wise (so a change deep
@@ -89,7 +105,10 @@ def _structural_diff(old: Any, new: Any, path: str = "$") -> list[dict[str, Any]
     giant "changed" blob); a length change is reported directly, since
     every artifact in this repo is generated deterministically (sorted
     keys, stable ordering) -- an unexplained reorder is itself meaningful,
-    not noise to suppress."""
+    not noise to suppress. When the elements name themselves (`id`,
+    `album_id`, ...), a length change is followed by which elements came and
+    went, what changed inside the ones that stayed, and whether those moved:
+    otherwise one added album would hide every edit to the others."""
     diffs: list[dict[str, Any]] = []
     if isinstance(old, dict) and isinstance(new, dict):
         old_keys = set(old)
@@ -110,6 +129,29 @@ def _structural_diff(old: Any, new: Any, path: str = "$") -> list[dict[str, Any]
                     "new_length": len(new),
                 }
             )
+            key = _identity_key(old, new)
+            if key is not None:
+                old_by_id = {item[key]: item for item in old}
+                new_by_id = {item[key]: item for item in new}
+                for name, item in old_by_id.items():
+                    if name not in new_by_id:
+                        diffs.append(
+                            {"path": f"{path}[{key}={name}]", "change": "removed", "old": item}
+                        )
+                for name, item in new_by_id.items():
+                    if name not in old_by_id:
+                        diffs.append(
+                            {"path": f"{path}[{key}={name}]", "change": "added", "new": item}
+                        )
+                for name, item in old_by_id.items():
+                    if name in new_by_id:
+                        diffs.extend(
+                            _structural_diff(item, new_by_id[name], f"{path}[{key}={name}]")
+                        )
+                kept_old = [name for name in old_by_id if name in new_by_id]
+                kept_new = [name for name in new_by_id if name in old_by_id]
+                if kept_old != kept_new:
+                    diffs.append({"path": path, "change": "reordered"})
         else:
             for index, (old_item, new_item) in enumerate(zip(old, new, strict=True)):
                 diffs.extend(_structural_diff(old_item, new_item, f"{path}[{index}]"))
